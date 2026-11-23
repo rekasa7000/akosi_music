@@ -57,12 +57,31 @@ export type PlayResponse = { url: string; mediaType: MediaType };
 
 export class PublicApiError extends Error {}
 
+// Without a timeout, a slow or wedged API instance leaves this fetch
+// pending forever and the caller's .catch() never fires — on the
+// tap-landing page that renders as an infinite "Loading…" with no
+// error, the exact failure mode this guards against.
+const REQUEST_TIMEOUT_MS = 15_000;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: init?.body ? { "Content-Type": "application/json", ...init?.headers } : init?.headers,
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: init?.body ? { "Content-Type": "application/json", ...init?.headers } : init?.headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new PublicApiError("That took too long. Check your connection and try again.");
+    }
+    throw new PublicApiError("Couldn't reach the server. Check your connection and try again.");
+  } finally {
+    clearTimeout(timeout);
+  }
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     throw new PublicApiError(body?.error ?? "Something went wrong.");
