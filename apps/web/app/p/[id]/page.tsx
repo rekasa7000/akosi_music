@@ -51,6 +51,8 @@ export default function TapLandingPage() {
   const [release, setRelease] = useState<api.PublicRelease | null>(null);
   const [nowPlayingId, setNowPlayingId] = useState<string | null>(null);
   const [playback, setPlayback] = useState<api.PlayResponse | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [playbackAttempt, setPlaybackAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,18 +73,24 @@ export default function TapLandingPage() {
   useEffect(() => {
     if (!nowPlayingId) return;
     let cancelled = false;
+    setPlayback(null);
+    setPlaybackError(null);
     api
       .getTrackPlayUrl(nowPlayingId)
       .then((p) => {
         if (!cancelled) setPlayback(p);
       })
-      .catch(() => {
-        if (!cancelled) setPlayback(null);
+      .catch((err) => {
+        if (cancelled) return;
+        setPlayback(null);
+        setPlaybackError(
+          err instanceof api.PublicApiError ? err.message : "Couldn't load this track. Check your connection.",
+        );
       });
     return () => {
       cancelled = true;
     };
-  }, [nowPlayingId]);
+  }, [nowPlayingId, playbackAttempt]);
 
   const tracks = release?.tracks ?? [];
   const currentIndex = tracks.findIndex((t) => t.id === nowPlayingId);
@@ -183,6 +191,10 @@ export default function TapLandingPage() {
               onNext={() => nextIndex >= 0 && setNowPlayingId(tracks[nextIndex].id)}
               hasPrev={prevIndex >= 0}
               hasNext={nextIndex >= 0}
+              onError={() => {
+                setPlayback(null);
+                setPlaybackError("This track couldn't be played. Check your connection and try again.");
+              }}
             />
           ) : (
             <div className="px-5 pt-5">
@@ -216,6 +228,17 @@ export default function TapLandingPage() {
                   <div className="mt-4">
                     <TrackCodeForm onUnlocked={handleUnlocked} />
                   </div>
+                </div>
+              ) : playbackError ? (
+                <div className="mt-6 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                  <p className="text-sm text-akosi-accent-2">{playbackError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setPlaybackAttempt((n) => n + 1)}
+                    className="text-xs font-medium text-akosi-fg underline underline-offset-2"
+                  >
+                    Try again
+                  </button>
                 </div>
               ) : (
                 <div className="mt-6 flex items-center justify-center">

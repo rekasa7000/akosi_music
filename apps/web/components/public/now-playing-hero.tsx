@@ -58,6 +58,7 @@ export function NowPlayingHero({
   onNext,
   hasPrev,
   hasNext,
+  onError,
 }: {
   url: string;
   mediaType: MediaType;
@@ -68,6 +69,7 @@ export function NowPlayingHero({
   onNext: () => void;
   hasPrev: boolean;
   hasNext: boolean;
+  onError?: () => void;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -84,11 +86,16 @@ export function NowPlayingHero({
     const onLoaded = () => setDuration(el.duration || 0);
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
+    // Without this, a bad/expired presigned URL or a storage-side
+    // failure leaves the player sitting on its initial paused state
+    // forever — no error ever reaches the fan, it just looks stuck.
+    const onMediaError = () => onError?.();
     el.addEventListener("timeupdate", onTime);
     el.addEventListener("loadedmetadata", onLoaded);
     el.addEventListener("durationchange", onLoaded);
     el.addEventListener("play", onPlay);
     el.addEventListener("pause", onPause);
+    el.addEventListener("error", onMediaError);
 
     // Autoplay-with-sound is routinely blocked unless it chains
     // directly off a user gesture — starting muted then unmuting right
@@ -99,7 +106,11 @@ export function NowPlayingHero({
       .then(() => {
         el.muted = false;
       })
-      .catch(() => {});
+      .catch(() => {
+        // Autoplay can be legitimately blocked (no user gesture yet) —
+        // that's fine, the play button still works. A real load/decode
+        // failure is reported separately via the "error" event above.
+      });
 
     return () => {
       el.removeEventListener("timeupdate", onTime);
@@ -107,8 +118,9 @@ export function NowPlayingHero({
       el.removeEventListener("durationchange", onLoaded);
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
+      el.removeEventListener("error", onMediaError);
     };
-  }, [mediaType]);
+  }, [mediaType, onError]);
 
   function togglePlay() {
     const el = mediaType === "AUDIO" ? audioRef.current : videoRef.current;
