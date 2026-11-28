@@ -55,7 +55,13 @@ function FoilCardTile({ card, idx }: { card: api.ArtistCard; idx: number }) {
             <p className="truncate text-sm opacity-80">{card.releaseTitle}</p>
           </div>
           <div className="flex items-end justify-between gap-2">
-            <p className="font-mono text-sm tracking-widest opacity-90">Nº {card.serial}</p>
+            {/* A dedicated dark chip, not just the card's diagonal
+                overlay (which fades to transparent in this exact
+                corner) — one of the three foil sweeps goes near-white
+                here, which made the serial unreadable against it. */}
+            <p className="rounded-md bg-black/55 px-2 py-0.5 font-mono text-base font-semibold tracking-widest text-white">
+              Nº {card.serial}
+            </p>
             <span className="font-display text-xs opacity-80">akosi ♪</span>
           </div>
         </div>
