@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeftIcon, Loader2Icon, LockIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+  LockIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+} from "lucide-react";
 import * as api from "@/lib/admin-api";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { Badge } from "@/components/ui/badge";
@@ -93,27 +101,41 @@ export default function ReleaseDetailPage() {
               <ArrowLeftIcon className="size-3.5" />
               Back to artist
             </Link>
-            <LifecycleMenu
-              deletedAt={release.deletedAt}
-              itemLabel="release"
-              getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
-              onArchive={async () => {
-                // Archiving cascades to this release's tracks (and
-                // revokes their cards) — refetch rather than merge so
-                // the track list reflects that, not just the release
-                // row itself.
-                await api.archiveRelease(release.id);
-                setRelease(await api.getRelease(release.id));
-              }}
-              onRestore={async () => {
-                await api.restoreRelease(release.id);
-                setRelease(await api.getRelease(release.id));
-              }}
-              onDeletePermanently={async () => {
-                await api.deleteReleasePermanently(release.id);
-                router.push(`/admin/artists/${release.artistId}`);
-              }}
-            />
+            <div className="flex items-center gap-3">
+              {!release.deletedAt ? (
+                <a
+                  href={`/p/${release.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Opens the real tap-card page on this device — nothing shows until a valid card code is entered, same as a fan"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-akosi-accent-2 hover:underline"
+                >
+                  Open on this device
+                  <ExternalLinkIcon className="size-3.5" />
+                </a>
+              ) : null}
+              <LifecycleMenu
+                deletedAt={release.deletedAt}
+                itemLabel="release"
+                getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
+                onArchive={async () => {
+                  // Archiving cascades to this release's tracks (and
+                  // revokes their cards) — refetch rather than merge so
+                  // the track list reflects that, not just the release
+                  // row itself.
+                  await api.archiveRelease(release.id);
+                  setRelease(await api.getRelease(release.id));
+                }}
+                onRestore={async () => {
+                  await api.restoreRelease(release.id);
+                  setRelease(await api.getRelease(release.id));
+                }}
+                onDeletePermanently={async () => {
+                  await api.deleteReleasePermanently(release.id);
+                  router.push(`/admin/artists/${release.artistId}`);
+                }}
+              />
+            </div>
           </div>
 
           {release.deletedAt ? (

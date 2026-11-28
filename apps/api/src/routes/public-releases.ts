@@ -3,7 +3,7 @@ import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type, type Static } from "typebox";
 import { prisma } from "@akosi/database";
 import type { Prisma } from "@akosi/database";
-import { isTrackUnlocked } from "../auth/fan-unlock.js";
+import { hasUnlockedAnyTrack, isTrackUnlocked } from "../auth/fan-unlock.js";
 import { MEDIA_BUCKET, createPresignedPlaybackUrl } from "../storage.js";
 
 const MediaType = Type.Union([Type.Literal("AUDIO"), Type.Literal("VIDEO")]);
@@ -31,17 +31,30 @@ const PublicArtistInfo = Type.Object({
   spotifyUrl: Type.Union([Type.String(), Type.Null()]),
 });
 
-const PublicRelease = Type.Object({
+// Returned to anyone who hasn't redeemed a card from this release yet
+// in this browser — no artist name, no title, no cover, no track
+// list. The card is the only way to learn what's on it at all; there
+// is no browsable public page anywhere in this app.
+const SealedRelease = Type.Object({
   id: Type.String(),
+  sealed: Type.Literal(true),
+  trackCount: Type.Integer(),
+});
+
+const UnsealedRelease = Type.Object({
+  id: Type.String(),
+  sealed: Type.Literal(false),
   title: Type.String(),
-  // Kept alongside the richer `artist` object below — existing
-  // consumers (the plain /r/[id] release page) only need the name.
+  // Kept alongside the richer `artist` object below for existing
+  // consumers that only need the name.
   artistName: Type.String(),
   releasedAt: Type.Union([Type.String(), Type.Null()]),
   coverUrl: Type.Union([Type.String(), Type.Null()]),
   artist: PublicArtistInfo,
   tracks: Type.Array(PublicTrack),
 });
+
+const PublicRelease = Type.Union([SealedRelease, UnsealedRelease]);
 
 const ErrorResponse = Type.Object({ error: Type.String() });
 
@@ -114,12 +127,21 @@ export async function publicReleaseRoutes(app: FastifyInstance) {
       const readyTracks = release.tracks
         .filter((t) => t.status === "READY" && !t.deletedAt)
         .sort((a, b) => (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
+
+      // Nothing about this release is revealed — not even its own
+      // existence beyond this bare id/count — until this browser has
+      // redeemed a card for at least one track in it.
+      if (!hasUnlockedAnyTrack(request, readyTracks.map((t) => t.id))) {
+        return { id: release.id, sealed: true as const, trackCount: readyTracks.length };
+      }
+
       const tracks = await Promise.all(
         readyTracks.map((t) => serializeTrack(request, t, release.coverImageKey)),
       );
 
       return {
         id: release.id,
+        sealed: false as const,
         title: release.title,
         artistName: release.artist.name,
         releasedAt: release.releasedAt?.toISOString() ?? null,

@@ -30,6 +30,16 @@ This route is the entire product. Design decisions here should assume:
   happens to not load.
 - Audio should start within ~1–2 seconds of a valid tap. Don't add
   unnecessary client-side round trips on this path.
+- **No identity leak before redemption.** `GET /releases/:id` (the
+  endpoint this page calls on load) returns a "sealed" shape —
+  `{ id, sealed: true, trackCount }`, no artist name, no release
+  title, no cover, no track list — until this browser has redeemed at
+  least one card for a track in that release (`hasUnlockedAnyTrack` in
+  `apps/api/src/auth/fan-unlock.ts`). This is a deliberate business
+  requirement, not an oversight: the card is the *only* way to learn
+  what's on it. Don't add a route, admin preview, or any other surface
+  that reveals an artist/release/track's identity to someone who
+  hasn't proven they hold a real card for it.
 
 ### General conventions
 

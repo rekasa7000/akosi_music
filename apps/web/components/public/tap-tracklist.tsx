@@ -15,7 +15,7 @@ export function TapTracklist({
   tracks: api.PublicTrack[];
   nowPlayingId: string | null;
   onSelect: (track: api.PublicTrack) => void;
-  onUnlocked: (track: api.RedeemedTrack) => void;
+  onUnlocked: (track: api.RedeemedTrack) => void | Promise<void>;
 }) {
   const [enteringCodeFor, setEnteringCodeFor] = useState<string | null>(null);
 
@@ -65,8 +65,12 @@ export function TapTracklist({
             {track.locked && enteringCodeFor === track.id ? (
               <div className="px-5 pb-4 pl-12">
                 <TrackCodeForm
-                  onUnlocked={(redeemed) => {
-                    onUnlocked(redeemed);
+                  onUnlocked={async (redeemed) => {
+                    // Awaited — if the parent's follow-up rejects (e.g.
+                    // wrong-release check), the inline form stays open
+                    // with its own error shown instead of silently
+                    // closing as if it worked.
+                    await onUnlocked(redeemed);
                     setEnteringCodeFor(null);
                   }}
                 />

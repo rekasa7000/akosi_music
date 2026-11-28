@@ -68,12 +68,6 @@ export default function HomePage() {
       <header className="flex items-center justify-between border-b-2 border-akosi-fg/15 px-4 py-4 sm:px-6 sm:py-5 lg:px-10">
         <AkosiWordmark priority />
         <div className="flex items-center gap-3 sm:gap-5">
-          <Link
-            href="/artists"
-            className="text-sm font-medium text-akosi-fg transition-colors hover:text-akosi-accent-2"
-          >
-            Artists
-          </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button

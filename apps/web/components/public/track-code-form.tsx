@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 export function TrackCodeForm({
   onUnlocked,
 }: {
-  onUnlocked: (track: api.RedeemedTrack) => void;
+  onUnlocked: (track: api.RedeemedTrack) => void | Promise<void>;
 }) {
   const [uid, setUid] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,11 @@ export function TrackCodeForm({
     setError(null);
     setBusy(true);
     try {
-      onUnlocked(await api.redeemCard(uid));
+      // Awaited so a rejection from the caller's own follow-up (e.g.
+      // the tap-landing page refetching the now-unsealed release)
+      // lands in this catch instead of becoming an unhandled rejection
+      // the fan never sees.
+      await onUnlocked(await api.redeemCard(uid));
     } catch (err) {
       setError(err instanceof api.PublicApiError ? err.message : "Something went wrong.");
     } finally {

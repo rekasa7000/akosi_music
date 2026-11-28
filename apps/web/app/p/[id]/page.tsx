@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangleIcon, KeyRoundIcon, MusicIcon, SmartphoneIcon } from "lucide-react";
+import { AlertTriangleIcon, KeyRoundIcon, LockIcon, MusicIcon, SmartphoneIcon } from "lucide-react";
 import * as api from "@/lib/public-api";
 import { AkosiWordmark } from "@/components/admin/wordmark";
 import { NowPlayingHero } from "@/components/public/now-playing-hero";
@@ -17,6 +17,14 @@ import { useIsMobileViewport } from "@/lib/use-mobile-viewport";
 // only unlocks once a fan types in the serial printed on their
 // physical card via TrackCodeForm below; this page never auto-submits
 // anything from the URL (docs/08-conventions.md, docs/05-nfc-authentication.md).
+//
+// Nothing about this release — artist name, release title, cover art,
+// even the track titles — is shown to a visitor who hasn't already
+// redeemed a card from it in this browser (GET /releases/:id returns
+// a "sealed" shape until then). The card itself is the only way in:
+// there is no browsable public catalog anywhere in this app. Once any
+// one card from this release is redeemed, the full tracklist and
+// artist identity become visible for navigating the rest of it.
 //
 // Fixed dark theme (the "dark" class forced on the root below,
 // independent of the site-wide light/dark toggle) — a Now Playing
@@ -92,14 +100,14 @@ export default function TapLandingPage() {
     };
   }, [nowPlayingId, playbackAttempt]);
 
-  const tracks = release?.tracks ?? [];
+  const tracks = release && !release.sealed ? release.tracks : [];
   const currentIndex = tracks.findIndex((t) => t.id === nowPlayingId);
   const nowPlayingTrack = currentIndex >= 0 ? tracks[currentIndex] : null;
 
   // A release's tracklist is small (a handful of tracks), so scanning
   // it on every render is cheap enough that memoizing would just be
   // ceremony — and an unstable `tracks` reference (new array each
-  // render from `release?.tracks ?? []`) would defeat it anyway.
+  // render from the sealed/unsealed branch above) would defeat it anyway.
   let prevIndex = -1;
   for (let i = currentIndex - 1; i >= 0; i--) {
     if (!tracks[i].locked) {
@@ -115,37 +123,20 @@ export default function TapLandingPage() {
     }
   }
 
-  function handleUnlocked(redeemed: api.RedeemedTrack) {
+  async function handleUnlocked(redeemed: api.RedeemedTrack) {
+    // Redeeming sets the fan-unlock cookie server-side — refetching
+    // right after picks that up and returns the full unsealed release
+    // (this track now showing locked: false) instead of hand-patching
+    // the previous sealed/partial state in place.
+    const fresh = await api.getRelease(params.id);
     // A card's serial is tied to one specific track on one specific
     // release — if someone types in a serial from a card for a
     // different release, the redeem call still succeeds server-side,
     // but the track it returns won't be in this release's tracklist.
-    // Without this check, that silently breaks `nowPlayingTrack`
-    // lookup instead of surfacing why.
-    if (!release || !release.tracks.some((t) => t.id === redeemed.id)) {
+    if (fresh.sealed || !fresh.tracks.some((t) => t.id === redeemed.id)) {
       throw new api.PublicApiError("That serial is for a different release.");
     }
-    setRelease((prev) =>
-      prev
-        ? {
-            ...prev,
-            tracks: prev.tracks.map((t) =>
-              t.id === redeemed.id
-                ? {
-                    id: redeemed.id,
-                    title: redeemed.title,
-                    trackNumber: redeemed.trackNumber,
-                    durationSec: redeemed.durationSec,
-                    mediaType: redeemed.mediaType,
-                    locked: false,
-                    lyrics: redeemed.lyrics,
-                    coverUrl: redeemed.coverUrl,
-                  }
-                : t,
-            ),
-          }
-        : prev,
-    );
+    setRelease(fresh);
     setNowPlayingId(redeemed.id);
   }
 
@@ -176,6 +167,30 @@ export default function TapLandingPage() {
       ) : !release ? (
         <div className="flex min-h-[60vh] items-center justify-center">
           <p className="text-sm text-akosi-muted-fg">Loading…</p>
+        </div>
+      ) : release.sealed ? (
+        // Nothing identifying is known yet — no artist, no title, no
+        // cover, not even track names. Just the lock and the one way
+        // through it.
+        <div className="px-5 pt-5">
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-4 rounded-2xl bg-linear-to-br from-akosi-accent/20 to-akosi-accent-2/20 text-center">
+            <div className="flex size-16 items-center justify-center rounded-full bg-akosi-bg/80 text-akosi-fg/70">
+              <LockIcon className="size-7" strokeWidth={1.5} />
+            </div>
+            <p className="max-w-[16rem] text-sm text-akosi-muted-fg">
+              {release.trackCount} track{release.trackCount === 1 ? "" : "s"} on this card — yours to unlock.
+            </p>
+          </div>
+
+          <div className="mt-6 rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface p-5">
+            <p className="font-display text-base font-semibold text-akosi-fg">Enter your card&apos;s serial</p>
+            <p className="mt-1 text-sm text-akosi-muted-fg">
+              Type the code printed on your physical card to unlock its track.
+            </p>
+            <div className="mt-4">
+              <TrackCodeForm onUnlocked={handleUnlocked} />
+            </div>
+          </div>
         </div>
       ) : (
         <>

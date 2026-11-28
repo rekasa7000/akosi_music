@@ -6,11 +6,21 @@ technical notes on the highest-stakes pages (the tap-landing route above
 all).
 
 ## Public / marketing site
+
+**No artist directory, no individual artist pages, and no browsable
+release pages — removed by explicit client instruction.** The business
+model sells exclusivity: a card is the *only* way to learn an artist's
+name, see a tracklist, or hear anything. A publicly browsable catalog
+(even just names/bios/track titles, with audio still gated) would let
+anyone discover what's on a drop without ever holding a card, which
+undercuts the "real fan, real merch" positioning and the licensing
+terms struck with artists. The marketing site may describe the
+*mechanic* (tap a card, unlock an experience) but must never surface
+any specific artist, release, or track.
+
 | Page | Priority |
 |---|---|
-| Landing page (value prop, how it works) | Launch |
-| Artist directory / browse | Launch |
-| Individual artist page (bio, sample, "get the card") | Launch |
+| Landing page (value prop, how it works — mechanic only, no artist/catalog content) | Launch |
 | Store / checkout (cart, payment, shipping) | Launch |
 | Order confirmation + tracking | Launch |
 | FAQ / how tap-to-play works | Launch |

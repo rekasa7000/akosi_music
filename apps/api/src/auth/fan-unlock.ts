@@ -64,6 +64,22 @@ export function getUnlockCardId(request: FastifyRequest, trackId: string): strin
   return readUnlockPayload(request)?.unlocks.find((u) => u.trackId === trackId)?.cardId ?? null;
 }
 
+// Gates the release's own identity (title, artist, cover, tracklist) —
+// not just individual track playback. A visitor who has never redeemed
+// any card from this release gets nothing identifying back from
+// GET /releases/:id (see public-releases.ts's "sealed" response); this
+// is what that gate checks. Deliberately looser than isTrackUnlocked
+// (doesn't re-verify the card is still active) — this only unseals
+// metadata, never grants playback, and a card revoked after someone
+// already proved they once held it doesn't need to re-hide what
+// release it belonged to.
+export function hasUnlockedAnyTrack(request: FastifyRequest, trackIds: string[]): boolean {
+  const unlocks = readUnlockPayload(request)?.unlocks ?? [];
+  if (unlocks.length === 0) return false;
+  const idSet = new Set(trackIds);
+  return unlocks.some((u) => idSet.has(u.trackId));
+}
+
 export async function grantTrackUnlock(
   app: FastifyInstance,
   request: FastifyRequest,

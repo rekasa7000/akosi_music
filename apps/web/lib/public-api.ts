@@ -30,8 +30,15 @@ export type PublicArtistInfo = {
   spotifyUrl: string | null;
 };
 
-export type PublicRelease = {
+// Returned until this browser has redeemed a card for at least one
+// track in the release — no title, no artist, no cover, no tracklist.
+// The card is the only way to learn what's inside; there is no
+// browsable public page anywhere in this app.
+export type SealedRelease = { id: string; sealed: true; trackCount: number };
+
+export type UnsealedRelease = {
   id: string;
+  sealed: false;
   title: string;
   artistName: string;
   releasedAt: string | null;
@@ -39,6 +46,8 @@ export type PublicRelease = {
   artist: PublicArtistInfo;
   tracks: PublicTrack[];
 };
+
+export type PublicRelease = SealedRelease | UnsealedRelease;
 
 export type RedeemedTrack = {
   id: string;
@@ -102,43 +111,6 @@ export function redeemCard(uid: string) {
 
 export function getTrackPlayUrl(id: string) {
   return request<PlayResponse>(`/tracks/${encodeURIComponent(id)}/play`);
-}
-
-export type PublicArtistSummary = {
-  slug: string;
-  name: string;
-  bio: string | null;
-  profileImageUrl: string | null;
-  coverImageUrl: string | null;
-  releaseCount: number;
-};
-
-export type PublicArtistRelease = {
-  id: string;
-  title: string;
-  releasedAt: string | null;
-  coverUrl: string | null;
-  trackCount: number;
-};
-
-export type PublicArtistDetail = {
-  slug: string;
-  name: string;
-  bio: string | null;
-  profileImageUrl: string | null;
-  coverImageUrl: string | null;
-  websiteUrl: string | null;
-  instagramUrl: string | null;
-  twitterUrl: string | null;
-  releases: PublicArtistRelease[];
-};
-
-export function listArtists() {
-  return request<PublicArtistSummary[]>("/artists");
-}
-
-export function getArtist(slug: string) {
-  return request<PublicArtistDetail>(`/artists/${encodeURIComponent(slug)}`);
 }
 
 export type FeedbackType = "ERROR" | "FEEDBACK";
