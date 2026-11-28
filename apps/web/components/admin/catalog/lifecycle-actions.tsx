@@ -48,7 +48,11 @@ export function LifecycleMenu({
   getCascadeCounts?: () => Promise<CascadeCounts>;
   onArchive: () => Promise<void>;
   onRestore: () => Promise<void>;
-  onDeletePermanently: () => Promise<void>;
+  // Omit entirely to get an archive-only menu (no permanent-delete
+  // affordance) — used on the artist portal, where lifecycle beyond
+  // archive/restore stays admin-only (permanent delete cascades to
+  // cards, which are admin-tracked physical objects).
+  onDeletePermanently?: () => Promise<void>;
   size?: "sm" | "default";
   className?: string;
 }) {
@@ -73,6 +77,7 @@ export function LifecycleMenu({
   }
 
   async function handleDeletePermanently(e: React.MouseEvent) {
+    if (!onDeletePermanently) return;
     e.preventDefault();
     setBusy(true);
     setError(null);
@@ -120,56 +125,58 @@ export function LifecycleMenu({
         {busy ? <Loader2Icon className={cn(iconSize, "animate-spin")} /> : <ArchiveRestoreIcon className={iconSize} />}
         <span className="sr-only">Restore {itemLabel}</span>
       </button>
-      <AlertDialog
-        open={confirmOpen}
-        onOpenChange={(next) => {
-          setConfirmOpen(next);
-          if (!next) {
-            setError(null);
-            return;
-          }
-          setCascadeNote(null);
-          getCascadeCounts?.().then((counts) => setCascadeNote(describeCascade(counts)));
-        }}
-      >
-        <AlertDialogTrigger asChild>
-          <button
-            type="button"
-            className={cn(
-              "flex items-center justify-center rounded-full text-akosi-muted-fg transition-colors hover:bg-akosi-accent-2/15 hover:text-akosi-accent-2",
-              buttonSize,
-            )}
-            title={`Delete ${itemLabel} permanently`}
-          >
-            <Trash2Icon className={iconSize} />
-            <span className="sr-only">Delete {itemLabel} permanently</span>
-          </button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this {itemLabel} permanently?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {cascadeNote ? `${cascadeNote} ` : null}
-              This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {error ? (
-            <p role="alert" className="text-sm text-akosi-accent-2">
-              {error}
-            </p>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={handleDeletePermanently}
-              className="bg-akosi-accent-2! text-white! hover:bg-akosi-accent-2/90!"
+      {onDeletePermanently ? (
+        <AlertDialog
+          open={confirmOpen}
+          onOpenChange={(next) => {
+            setConfirmOpen(next);
+            if (!next) {
+              setError(null);
+              return;
+            }
+            setCascadeNote(null);
+            getCascadeCounts?.().then((counts) => setCascadeNote(describeCascade(counts)));
+          }}
+        >
+          <AlertDialogTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "flex items-center justify-center rounded-full text-akosi-muted-fg transition-colors hover:bg-akosi-accent-2/15 hover:text-akosi-accent-2",
+                buttonSize,
+              )}
+              title={`Delete ${itemLabel} permanently`}
             >
-              {busy ? "Deleting…" : "Delete permanently"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              <Trash2Icon className={iconSize} />
+              <span className="sr-only">Delete {itemLabel} permanently</span>
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this {itemLabel} permanently?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {cascadeNote ? `${cascadeNote} ` : null}
+                This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {error ? (
+              <p role="alert" className="text-sm text-akosi-accent-2">
+                {error}
+              </p>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                onClick={handleDeletePermanently}
+                className="bg-akosi-accent-2! text-white! hover:bg-akosi-accent-2/90!"
+              >
+                {busy ? "Deleting…" : "Delete permanently"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
     </div>
   );
 }

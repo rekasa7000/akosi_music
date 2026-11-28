@@ -12,6 +12,7 @@ import {
   createPresignedPlaybackUrl,
 } from "../storage.js";
 import type { MediaUploadPurpose } from "../storage.js";
+import { archiveTrack, restoreTrack, trackCascadeCounts, NotFoundError } from "../catalog-lifecycle.js";
 
 const MediaType = Type.Union([Type.Literal("AUDIO"), Type.Literal("VIDEO")]);
 
@@ -26,7 +27,10 @@ const TrackDetail = Type.Object({
   coverImageKey: Type.Union([Type.String(), Type.Null()]),
   status: Type.String(),
   createdAt: Type.String(),
+  deletedAt: Type.Union([Type.String(), Type.Null()]),
 });
+
+const CascadeCounts = Type.Object({ cards: Type.Integer() });
 
 const PlayResponse = Type.Object({
   url: Type.String(),
@@ -51,6 +55,7 @@ function serializeTrack(track: {
   coverImageKey: string | null;
   status: string;
   createdAt: Date;
+  deletedAt: Date | null;
 }) {
   return {
     id: track.id,
@@ -63,6 +68,7 @@ function serializeTrack(track: {
     coverImageKey: track.coverImageKey,
     status: track.status,
     createdAt: track.createdAt.toISOString(),
+    deletedAt: track.deletedAt?.toISOString() ?? null,
   };
 }
 
@@ -232,6 +238,81 @@ export async function artistTrackRoutes(app: FastifyInstance) {
 
       const track = await prisma.track.update({ where: { id: existing.id }, data });
       return serializeTrack(track);
+    },
+  );
+
+  // Archive/restore — same reversible "delete" story as
+  // artist-releases.ts's archive/restore (see the comment there).
+  typedApp.post(
+    "/artist/tracks/:id/archive",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: TrackDetail, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.track.findFirst({
+        where: { id: request.params.id, release: { artist: { userId: request.artistUserId } } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Track not found." });
+      }
+      try {
+        return serializeTrack(await archiveTrack(owned.id));
+      } catch (err) {
+        if (err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
+
+  typedApp.post(
+    "/artist/tracks/:id/restore",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: TrackDetail, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.track.findFirst({
+        where: { id: request.params.id, release: { artist: { userId: request.artistUserId } } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Track not found." });
+      }
+      try {
+        return serializeTrack(await restoreTrack(owned.id));
+      } catch (err) {
+        if (err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
+
+  typedApp.get(
+    "/artist/tracks/:id/cascade-counts",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: CascadeCounts, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.track.findFirst({
+        where: { id: request.params.id, release: { artist: { userId: request.artistUserId } } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Track not found." });
+      }
+      return trackCascadeCounts(owned.id);
     },
   );
 }

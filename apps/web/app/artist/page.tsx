@@ -12,6 +12,7 @@ import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { EmptyState } from "@/components/dash/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { NewReleaseDialog } from "@/components/artist/new-release-dialog";
+import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export default function ArtistDashboardPage() {
   const [me, setMe] = useState<api.Me | null>(null);
   const [stats, setStats] = useState<api.ArtistStats | null>(null);
   const [releases, setReleases] = useState<api.ReleaseSummary[] | null>(null);
+  const [archived, setArchived] = useState(false);
   // Presigned cover URLs can 404 (e.g. storage object missing/expired) —
   // tracked per-release so one broken cover falls back to the placeholder
   // instead of showing the browser's broken-image icon.
@@ -28,11 +30,27 @@ export default function ArtistDashboardPage() {
   useEffect(() => {
     api.me().then(setMe).catch(() => {});
     api.getStats().then(setStats);
-    api.listReleases().then(setReleases);
   }, []);
+
+  // Same "adjusting state when a prop changes" pattern as the admin
+  // artists list — clears the stale page in the same render the
+  // Active/Archived toggle flips, instead of a setState inside the effect.
+  const [prevArchived, setPrevArchived] = useState(archived);
+  if (archived !== prevArchived) {
+    setPrevArchived(archived);
+    setReleases(null);
+  }
+
+  useEffect(() => {
+    api.listReleases({ archived }).then(setReleases);
+  }, [archived]);
 
   function goToNewRelease(release: api.Release) {
     router.push(`/artist/releases/${release.id}`);
+  }
+
+  function removeFromList(id: string) {
+    setReleases((prev) => prev?.filter((r) => r.id !== id) ?? prev);
   }
 
   // Latest-activity ticker — real numbers only, zeros skipped.
@@ -135,16 +153,39 @@ export default function ArtistDashboardPage() {
         )}
 
         <section className="mt-8">
-          <h2 className="mb-4 font-display text-lg font-semibold">Your releases</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-semibold">Your releases</h2>
+            <div className="flex gap-2 text-sm">
+              {([false, true] as const).map((isArchived) => (
+                <button
+                  key={String(isArchived)}
+                  type="button"
+                  onClick={() => setArchived(isArchived)}
+                  className={cn(
+                    "min-h-11 rounded-full px-4 py-1.5 font-medium transition-colors",
+                    archived === isArchived
+                      ? "bg-akosi-accent-2/15 text-akosi-accent-2"
+                      : "text-akosi-muted-fg hover:text-akosi-fg",
+                  )}
+                >
+                  {isArchived ? "Archived" : "Active"}
+                </button>
+              ))}
+            </div>
+          </div>
           {releases === null ? (
             <p className="text-sm text-akosi-muted-fg">Loading…</p>
           ) : releases.length === 0 ? (
-            <EmptyState
-              title="your stage is set"
-              body="No releases yet. Create your first one, add tracks, and your cards get something to unlock."
-              sweep="plum"
-              cta={<NewReleaseDialog onCreated={goToNewRelease} />}
-            />
+            archived ? (
+              <p className="text-sm text-akosi-muted-fg">No archived releases.</p>
+            ) : (
+              <EmptyState
+                title="your stage is set"
+                body="No releases yet. Create your first one, add tracks, and your cards get something to unlock."
+                sweep="plum"
+                cta={<NewReleaseDialog onCreated={goToNewRelease} />}
+              />
+            )
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
               {releases.map((release, idx) => {
@@ -154,11 +195,34 @@ export default function ArtistDashboardPage() {
                     key={release.id}
                     href={`/artist/releases/${release.id}`}
                     className={cn(
-                      "group akosi-rise rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-3 transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/40 hover:shadow-[0_20px_40px_-24px] hover:shadow-akosi-accent/40 lg:hover:rotate-0",
+                      "group akosi-rise relative rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-3 transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/40 hover:shadow-[0_20px_40px_-24px] hover:shadow-akosi-accent/40 lg:hover:rotate-0",
                       idx % 2 === 0 ? "lg:-rotate-1" : "lg:rotate-1",
+                      release.deletedAt && "opacity-60",
                     )}
                     style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}
                   >
+                    <div
+                      className="absolute top-2 left-2 z-10 rounded-full bg-akosi-surface/90"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                    >
+                      <LifecycleMenu
+                        deletedAt={release.deletedAt}
+                        itemLabel="release"
+                        size="sm"
+                        getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
+                        onArchive={async () => {
+                          await api.archiveRelease(release.id);
+                          removeFromList(release.id);
+                        }}
+                        onRestore={async () => {
+                          await api.restoreRelease(release.id);
+                          if (archived) removeFromList(release.id);
+                        }}
+                      />
+                    </div>
                     <div
                       className="relative mb-3 aspect-square overflow-hidden rounded-xl"
                       style={!hasCover ? { background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] } : undefined}

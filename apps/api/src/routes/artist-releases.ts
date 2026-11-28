@@ -11,6 +11,12 @@ import {
   MEDIA_BUCKET,
   createPresignedPlaybackUrl,
 } from "../storage.js";
+import {
+  archiveRelease,
+  restoreRelease,
+  releaseCascadeCounts,
+  NotFoundError,
+} from "../catalog-lifecycle.js";
 
 const Track = Type.Object({
   id: Type.String(),
@@ -20,6 +26,7 @@ const Track = Type.Object({
   status: Type.String(),
   lyrics: Type.Union([Type.String(), Type.Null()]),
   coverImageKey: Type.Union([Type.String(), Type.Null()]),
+  deletedAt: Type.Union([Type.String(), Type.Null()]),
 });
 
 const Release = Type.Object({
@@ -28,9 +35,15 @@ const Release = Type.Object({
   releasedAt: Type.Union([Type.String(), Type.Null()]),
   coverImageKey: Type.Union([Type.String(), Type.Null()]),
   createdAt: Type.String(),
+  deletedAt: Type.Union([Type.String(), Type.Null()]),
 });
 
-const ReleaseWithTracks = Type.Intersect([Release, Type.Object({ tracks: Type.Array(Track) })]);
+const ReleaseWithCoverUrl = Type.Intersect([
+  Release,
+  Type.Object({ coverUrl: Type.Union([Type.String(), Type.Null()]) }),
+]);
+
+const ReleaseWithTracks = Type.Intersect([ReleaseWithCoverUrl, Type.Object({ tracks: Type.Array(Track) })]);
 
 const ReleaseSummary = Type.Intersect([
   Release,
@@ -39,6 +52,8 @@ const ReleaseSummary = Type.Intersect([
     trackCount: Type.Integer(),
   }),
 ]);
+
+const CascadeCounts = Type.Object({ tracks: Type.Integer(), cards: Type.Integer() });
 
 const ErrorResponse = Type.Object({ error: Type.String() });
 
@@ -53,6 +68,7 @@ function serializeRelease(release: {
   releasedAt: Date | null;
   coverImageKey: string | null;
   createdAt: Date;
+  deletedAt: Date | null;
 }) {
   return {
     id: release.id,
@@ -60,6 +76,7 @@ function serializeRelease(release: {
     releasedAt: release.releasedAt?.toISOString() ?? null,
     coverImageKey: release.coverImageKey,
     createdAt: release.createdAt.toISOString(),
+    deletedAt: release.deletedAt?.toISOString() ?? null,
   };
 }
 
@@ -103,15 +120,19 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
     "/artist/releases",
     {
       preHandler: requireArtistSession,
-      schema: { response: { 200: Type.Array(ReleaseSummary), 404: ErrorResponse } },
+      schema: {
+        querystring: Type.Object({ archived: Type.Optional(Type.Boolean()) }),
+        response: { 200: Type.Array(ReleaseSummary), 404: ErrorResponse },
+      },
     },
     async (request, reply) => {
       const artist = await requireOwnArtist(request.artistUserId);
       if (!artist) {
         return reply.code(404).send({ error: "Artist profile not found." });
       }
+      const { archived = false } = request.query;
       const releases = await prisma.release.findMany({
-        where: { artistId: artist.id, deletedAt: null },
+        where: { artistId: artist.id, deletedAt: archived ? { not: null } : null },
         orderBy: { createdAt: "desc" },
         include: { _count: { select: { tracks: true } } },
       });
@@ -135,15 +156,19 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
+      // No deletedAt filter on the release itself — an archived release
+      // must still be viewable (and restorable) by the artist who owns
+      // it, same as the admin side.
       const release = await prisma.release.findFirst({
-        where: { id: request.params.id, artist: { userId: request.artistUserId }, deletedAt: null },
-        include: { tracks: { where: { deletedAt: null }, orderBy: { trackNumber: "asc" } } },
+        where: { id: request.params.id, artist: { userId: request.artistUserId } },
+        include: { tracks: { orderBy: { trackNumber: "asc" } } },
       });
       if (!release) {
         return reply.code(404).send({ error: "Release not found." });
       }
       return {
         ...serializeRelease(release),
+        coverUrl: await resolveCoverUrl(release.coverImageKey),
         tracks: release.tracks.map((track) => ({
           id: track.id,
           title: track.title,
@@ -152,8 +177,87 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
           status: track.status,
           lyrics: track.lyrics,
           coverImageKey: track.coverImageKey,
+          deletedAt: track.deletedAt?.toISOString() ?? null,
         })),
       };
+    },
+  );
+
+  // Archive/restore are the artist's own "delete" — reversible, hides
+  // the release (and its tracks/cards) from fans immediately. Permanent
+  // delete stays admin-only: it cascades to Cards, which are physical
+  // objects the admin tracks (sold/shipped), so destroying that record
+  // isn't something an artist should be able to do unilaterally.
+  typedApp.post(
+    "/artist/releases/:id/archive",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: Release, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.release.findFirst({
+        where: { id: request.params.id, artist: { userId: request.artistUserId } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Release not found." });
+      }
+      try {
+        return serializeRelease(await archiveRelease(owned.id));
+      } catch (err) {
+        if (err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
+
+  typedApp.post(
+    "/artist/releases/:id/restore",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: Release, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.release.findFirst({
+        where: { id: request.params.id, artist: { userId: request.artistUserId } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Release not found." });
+      }
+      try {
+        return serializeRelease(await restoreRelease(owned.id));
+      } catch (err) {
+        if (err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
+
+  typedApp.get(
+    "/artist/releases/:id/cascade-counts",
+    {
+      preHandler: requireArtistSession,
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        response: { 200: CascadeCounts, 404: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const owned = await prisma.release.findFirst({
+        where: { id: request.params.id, artist: { userId: request.artistUserId } },
+        select: { id: true },
+      });
+      if (!owned) {
+        return reply.code(404).send({ error: "Release not found." });
+      }
+      return releaseCascadeCounts(owned.id);
     },
   );
 
@@ -168,7 +272,7 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
           releasedAt: Type.Optional(Type.String({ format: "date-time" })),
           coverImageKey: Type.Optional(Type.String()),
         }),
-        response: { 200: Release, 400: ErrorResponse, 404: ErrorResponse },
+        response: { 200: ReleaseWithCoverUrl, 400: ErrorResponse, 404: ErrorResponse },
       },
     },
     async (request, reply) => {
@@ -201,7 +305,7 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
       }
 
       const release = await prisma.release.update({ where: { id: existing.id }, data });
-      return serializeRelease(release);
+      return { ...serializeRelease(release), coverUrl: await resolveCoverUrl(release.coverImageKey) };
     },
   );
 }

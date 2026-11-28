@@ -72,6 +72,7 @@ export type Track = {
   coverImageKey: string | null;
   status: string;
   createdAt: string;
+  deletedAt: string | null;
 };
 
 export type TrackSummary = {
@@ -82,6 +83,7 @@ export type TrackSummary = {
   status: string;
   lyrics: string | null;
   coverImageKey: string | null;
+  deletedAt: string | null;
 };
 
 export type Release = {
@@ -90,13 +92,18 @@ export type Release = {
   releasedAt: string | null;
   coverImageKey: string | null;
   createdAt: string;
+  deletedAt: string | null;
 };
 
-export type ReleaseWithTracks = Release & { tracks: TrackSummary[] };
+export type ReleaseWithCoverUrl = Release & { coverUrl: string | null };
+export type ReleaseWithTracks = ReleaseWithCoverUrl & { tracks: TrackSummary[] };
 export type ReleaseSummary = Release & { coverUrl: string | null; trackCount: number };
 
-export function listReleases() {
-  return request<ReleaseSummary[]>("/artist/releases");
+export type CascadeCounts = { tracks?: number; cards: number };
+
+export function listReleases(params: { archived?: boolean } = {}) {
+  const qs = params.archived ? "?archived=true" : "";
+  return request<ReleaseSummary[]>(`/artist/releases${qs}`);
 }
 
 export function createRelease(params: { title: string; releasedAt?: string }) {
@@ -108,10 +115,22 @@ export function getRelease(id: string) {
 }
 
 export function updateRelease(id: string, params: { title?: string; releasedAt?: string; coverImageKey?: string }) {
-  return request<Release>(`/artist/releases/${encodeURIComponent(id)}`, {
+  return request<ReleaseWithCoverUrl>(`/artist/releases/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify(params),
   });
+}
+
+export function archiveRelease(id: string) {
+  return request<Release>(`/artist/releases/${encodeURIComponent(id)}/archive`, { method: "POST" });
+}
+
+export function restoreRelease(id: string) {
+  return request<Release>(`/artist/releases/${encodeURIComponent(id)}/restore`, { method: "POST" });
+}
+
+export function getReleaseCascadeCounts(id: string) {
+  return request<CascadeCounts>(`/artist/releases/${encodeURIComponent(id)}/cascade-counts`);
 }
 
 export function createTrack(
@@ -140,6 +159,18 @@ export function updateTrack(
     method: "PATCH",
     body: JSON.stringify(params),
   });
+}
+
+export function archiveTrack(id: string) {
+  return request<Track>(`/artist/tracks/${encodeURIComponent(id)}/archive`, { method: "POST" });
+}
+
+export function restoreTrack(id: string) {
+  return request<Track>(`/artist/tracks/${encodeURIComponent(id)}/restore`, { method: "POST" });
+}
+
+export function getTrackCascadeCounts(id: string) {
+  return request<{ cards: number }>(`/artist/tracks/${encodeURIComponent(id)}/cascade-counts`);
 }
 
 export type PlayResponse = {
