@@ -46,11 +46,18 @@ services:
       AWS_ACCESS_KEY_ID: akosi
       AWS_SECRET_ACCESS_KEY: akosi-dev-secret
       AWS_DEFAULT_REGION: us-east-1
+    # ExposeHeaders includes Content-Range/Accept-Ranges/Content-Length,
+    # not just ETag — without those exposed, a browser doing a
+    # byte-range request against this bucket (every <audio>/<video>
+    # does, for seeking and progressive buffering) can't see how the
+    # server answered it. Safari's media pipeline is far less forgiving
+    # of that than Chrome's. The production R2 bucket needs the same
+    # CORS rule applied — see docs/13-deployment.md.
     entrypoint: >
       sh -c "
       aws --endpoint-url=http://localstack:4566 s3 mb s3://akosi-raw &&
       aws --endpoint-url=http://localstack:4566 s3 mb s3://akosi-media &&
-      echo '{\"CORSRules\":[{\"AllowedMethods\":[\"PUT\",\"GET\",\"HEAD\"],\"AllowedOrigins\":[\"http://localhost:3000\",\"http://localhost:3001\"],\"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\"]}]}' > /tmp/cors.json &&
+      echo '{\"CORSRules\":[{\"AllowedMethods\":[\"PUT\",\"GET\",\"HEAD\"],\"AllowedOrigins\":[\"http://localhost:3000\",\"http://localhost:3001\"],\"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\",\"Accept-Ranges\",\"Content-Range\",\"Content-Length\"]}]}' > /tmp/cors.json &&
       aws --endpoint-url=http://localstack:4566 s3api put-bucket-cors --bucket akosi-raw --cors-configuration file:///tmp/cors.json &&
       aws --endpoint-url=http://localstack:4566 s3api put-bucket-cors --bucket akosi-media --cors-configuration file:///tmp/cors.json
       "

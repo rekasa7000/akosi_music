@@ -109,8 +109,25 @@ continuity risk if that reimbursement arrangement ever changes.
 | Vercel, Pro plan | Web hosting | Root Directory set to `apps/web` in the project's settings — see `apps/web/vercel.json` for the monorepo build config |
 | Render | API hosting | `0.5c-512mb` plan (always-on); connect the GitHub repo, set Root Directory to `apps/api` |
 | Neon | Postgres | Free tier project, grab the pooled `DATABASE_URL` connection string |
-| Cloudflare, R2 enabled | Object storage | Create two buckets (`akosi-raw`, `akosi-media`, matching dev bucket names) and an R2 API token (access key + secret) |
+| Cloudflare, R2 enabled | Object storage | Create two buckets (`akosi-raw`, `akosi-media`, matching dev bucket names) and an R2 API token (access key + secret). **Also apply the CORS policy below to `akosi-media`** — easy to miss since nothing fails loudly without it, it just makes audio/video flaky in Safari. |
 | Gmail | SMTP relay for admin OTP emails | Enable 2-Step Verification, then generate a 16-character App Password at https://myaccount.google.com/apppasswords — that password (not the account's login password) is `SMTP_PASSWORD` |
+
+### R2 bucket CORS (required, easy to skip)
+
+The browser's `<audio>`/`<video>` elements issue HTTP byte-range requests against the presigned playback URL directly (seeking, progressive buffering) — without `Accept-Ranges`/`Content-Range`/`Content-Length` exposed via CORS, the browser's media engine can't read how R2 answered a range request. Chrome tolerates this; Safari's media pipeline does not — it's the most likely cause of "plays fine except on Safari, where it just spins" reports. This is the same rule `docker-compose.yml`'s `localstack-init` applies in dev; apply the equivalent to the production `akosi-media` bucket via the Cloudflare dashboard (R2 → bucket → Settings → CORS Policy) or `aws s3api put-bucket-cors` against R2's S3-compatible endpoint:
+
+```json
+{
+  "CORSRules": [
+    {
+      "AllowedMethods": ["GET", "HEAD"],
+      "AllowedOrigins": ["https://<your-production-web-domain>"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag", "Accept-Ranges", "Content-Range", "Content-Length"]
+    }
+  ]
+}
+```
 
 ## Env var mapping (dev → production)
 
