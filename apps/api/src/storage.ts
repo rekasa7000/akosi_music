@@ -122,8 +122,48 @@ export type MediaUploadPurpose =
   | "artist-profile"
   | "artist-cover";
 
-export function generateUploadKey(purpose: MediaUploadPurpose): string {
-  return `raw/${purpose}/${randomUUID()}`;
+// Safari's media pipeline leans on the URL's file extension to pick a
+// decoder, on top of (sometimes instead of) the Content-Type header —
+// an extensionless presigned URL plays fine in Chrome/Firefox (which
+// trust Content-Type alone) but can hang indefinitely on "loading" in
+// Safari. Mapped explicitly rather than derived from the MIME subtype
+// (e.g. "audio/mpeg" → "mpeg") so the extension is always one Safari
+// actually recognizes.
+const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+  "audio/flac": "flac",
+  "audio/x-flac": "flac",
+  "audio/aac": "aac",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/ogg": "ogg",
+  "audio/webm": "weba",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+  "video/ogg": "ogv",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+function extensionFor(contentType: string): string {
+  const known = EXTENSION_BY_CONTENT_TYPE[contentType.toLowerCase()];
+  if (known) return known;
+  // Fallback for an audio/video subtype not in the map above — still
+  // better than no extension at all, and the subtype is already
+  // validated against an audio/*|video/* pattern before this runs.
+  const subtype = contentType.split("/")[1]?.split(";")[0]?.trim();
+  return subtype && /^[a-zA-Z0-9]+$/.test(subtype) ? subtype.toLowerCase() : "bin";
+}
+
+export function generateUploadKey(purpose: MediaUploadPurpose, contentType: string): string {
+  return `raw/${purpose}/${randomUUID()}.${extensionFor(contentType)}`;
 }
 
 // A key an admin echoes back when confirming an upload should still

@@ -72,7 +72,7 @@ export async function adminMediaRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: `contentType must be ${expected} for purpose "${purpose}".` });
       }
 
-      const key = generateUploadKey(purpose);
+      const key = generateUploadKey(purpose, contentType);
       const uploadUrl = await createPresignedUploadUrl({ bucket: RAW_BUCKET, key, contentType });
       return { key, uploadUrl };
     },
