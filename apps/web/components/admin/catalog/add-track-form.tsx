@@ -147,17 +147,7 @@ export function AddTrackForm<T>({
   const MediaIcon = mediaType === "AUDIO" ? MusicIcon : VideoIcon;
 
   return (
-    <form
-      className="space-y-6 rounded-xl border border-akosi-fg/10 bg-akosi-surface p-6 sm:p-8"
-      onSubmit={handleSubmit}
-    >
-      <div>
-        <h3 className="font-display text-base font-medium text-akosi-fg">Add a track</h3>
-        <p className="mt-0.5 text-sm text-akosi-muted-fg">
-          Upload the file, then fill in the details.
-        </p>
-      </div>
-
+    <form className="space-y-6" onSubmit={handleSubmit}>
       <div className="inline-flex rounded-full border border-akosi-fg/10 bg-akosi-bg p-1">
         {(["AUDIO", "VIDEO"] as const).map((type) => (
           <button

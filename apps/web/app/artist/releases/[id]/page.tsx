@@ -3,18 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeftIcon, Loader2Icon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
-import { Badge } from "@/components/ui/badge";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
-import { AddTrackForm } from "@/components/admin/catalog/add-track-form";
+import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
+import { PreviewPanel } from "@/components/admin/catalog/preview-panel";
 import { EditTrackDialog } from "@/components/admin/catalog/edit-track-dialog";
+import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { TrackPlayer } from "@/components/admin/track-player";
 import { cn } from "@/lib/utils";
 
-const STATUS_STYLES: Record<string, string> = {
-  READY: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+// READY is the expected, default state for a track — flagging it on
+// every row is noise, not information. Only the exceptional states
+// (still processing, failed) earn a badge.
+const EXCEPTIONAL_STATUS_LABEL: Record<string, string> = {
+  PROCESSING: "Processing…",
+  FAILED: "Failed",
 };
 
 export default function ArtistReleaseDetailPage() {
@@ -28,10 +33,15 @@ export default function ArtistReleaseDetailPage() {
   const [playing, setPlaying] = useState<api.PlayResponse & { trackId: string }>();
   const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
   const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
+  const [artistName, setArtistName] = useState("");
 
   useEffect(() => {
     api.getRelease(params.id).then(setRelease).catch(() => setNotFound(true));
   }, [params.id]);
+
+  useEffect(() => {
+    api.me().then((me) => setArtistName(me.artistName));
+  }, []);
 
   async function handlePlay(track: { id: string }) {
     if (playing?.trackId === track.id) {
@@ -75,15 +85,52 @@ export default function ArtistReleaseDetailPage() {
         <p className="p-8 text-sm text-akosi-muted-fg">Loading…</p>
       ) : (
         <main className="px-8 py-10">
-          <Link
-            href="/artist"
-            className="mb-8 inline-flex items-center gap-1.5 text-sm text-akosi-muted-fg transition-colors hover:text-akosi-fg"
-          >
-            <ArrowLeftIcon className="size-3.5" />
-            Back to dashboard
-          </Link>
+          <div className="mb-8 flex items-center justify-between">
+            <Link
+              href="/artist"
+              className="inline-flex items-center gap-1.5 text-sm text-akosi-muted-fg transition-colors hover:text-akosi-fg"
+            >
+              <ArrowLeftIcon className="size-3.5" />
+              Back to dashboard
+            </Link>
+            <div className="flex items-center gap-3">
+              {!release.deletedAt ? (
+                <a
+                  href={`/p/${release.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Opens the real tap-card page on this device — nothing shows until a valid card code is entered, same as a fan"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-akosi-accent-2 hover:underline"
+                >
+                  Open on this device
+                  <ExternalLinkIcon className="size-3.5" />
+                </a>
+              ) : null}
+              <LifecycleMenu
+                deletedAt={release.deletedAt}
+                itemLabel="release"
+                getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
+                onArchive={async () => {
+                  await api.archiveRelease(release.id);
+                  setRelease(await api.getRelease(release.id));
+                }}
+                onRestore={async () => {
+                  await api.restoreRelease(release.id);
+                  setRelease(await api.getRelease(release.id));
+                }}
+              />
+            </div>
+          </div>
 
-          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 lg:grid-cols-[18rem_1fr]">
+          {release.deletedAt ? (
+            <p className="mb-8 rounded-xl border border-akosi-accent-2/30 bg-akosi-accent-2/10 px-4 py-2.5 text-sm text-akosi-accent-2">
+              This release is archived — hidden from fans until you restore it.
+            </p>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem]">
+          <div className="min-w-0">
+          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 sm:grid-cols-[18rem_1fr]">
             <CoverUploader
               purpose="release-cover"
               uploadMedia={api.uploadMedia}
@@ -118,10 +165,36 @@ export default function ArtistReleaseDetailPage() {
           </div>
 
           <section className="mt-10">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-xl font-bold">
                 Tracks {release.tracks.length > 0 ? `(${release.tracks.length})` : ""}
               </h2>
+              {!release.deletedAt ? (
+                <NewTrackDialog
+                  releaseId={release.id}
+                  nextTrackNumber={release.tracks.length + 1}
+                  uploadMedia={api.uploadMedia}
+                  createTrack={api.createTrack}
+                  onCreated={(track) =>
+                    setRelease({
+                      ...release,
+                      tracks: [
+                        ...release.tracks,
+                        {
+                          id: track.id,
+                          title: track.title,
+                          trackNumber: track.trackNumber,
+                          mediaType: track.mediaType,
+                          status: track.status,
+                          lyrics: track.lyrics,
+                          coverImageKey: track.coverImageKey,
+                          deletedAt: null,
+                        },
+                      ],
+                    })
+                  }
+                />
+              ) : null}
             </div>
 
             {release.tracks.length > 0 ? (
@@ -129,10 +202,15 @@ export default function ArtistReleaseDetailPage() {
                 {release.tracks.map((track, i) => {
                   const isPlaying = playing?.trackId === track.id;
                   const isLoading = loadingTrackId === track.id;
+                  const exceptionalStatus = EXCEPTIONAL_STATUS_LABEL[track.status];
+                  const hasMeta = Boolean(track.deletedAt || exceptionalStatus);
                   return (
                     <div
                       key={track.id}
-                      className="relative flex items-center gap-4 overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface py-3.5 pr-5 pl-6"
+                      className={cn(
+                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface py-3.5 pr-3 pl-6",
+                        track.deletedAt && "opacity-60",
+                      )}
                     >
                       <span className="w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-akosi-muted-fg">
                         {track.trackNumber ?? i + 1}
@@ -156,56 +234,63 @@ export default function ArtistReleaseDetailPage() {
                           <PlayIcon className="size-4" />
                         )}
                       </button>
-                      <p className="min-w-0 flex-1 truncate font-medium">{track.title}</p>
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          "border-akosi-fg/15 text-akosi-muted-fg",
-                          STATUS_STYLES[track.status],
-                        )}
-                      >
-                        {track.status}
-                      </Badge>
-                      <button
-                        type="button"
-                        onClick={() => setEditingTrackId(track.id)}
-                        className="shrink-0 rounded-full p-1.5 text-akosi-muted-fg transition-colors hover:bg-akosi-fg/10 hover:text-akosi-fg"
-                      >
-                        <PencilIcon className="size-3.5" />
-                        <span className="sr-only">Edit track</span>
-                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{track.title}</p>
+                        {hasMeta ? (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
+                            {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
+                            {exceptionalStatus ? <span>{exceptionalStatus}</span> : null}
+                          </div>
+                        ) : null}
+                      </div>
+                      {!track.deletedAt ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingTrackId(track.id)}
+                          className="shrink-0 rounded-full p-2 text-akosi-muted-fg transition-colors hover:bg-akosi-fg/10 hover:text-akosi-fg"
+                        >
+                          <PencilIcon className="size-3.5" />
+                          <span className="sr-only">Edit track</span>
+                        </button>
+                      ) : null}
+                      <LifecycleMenu
+                        deletedAt={track.deletedAt}
+                        itemLabel="track"
+                        size="sm"
+                        getCascadeCounts={() => api.getTrackCascadeCounts(track.id)}
+                        onArchive={async () => {
+                          const updated = await api.archiveTrack(track.id);
+                          setRelease({
+                            ...release,
+                            tracks: release.tracks.map((t) => (t.id === track.id ? { ...t, ...updated } : t)),
+                          });
+                        }}
+                        onRestore={async () => {
+                          const updated = await api.restoreTrack(track.id);
+                          setRelease({
+                            ...release,
+                            tracks: release.tracks.map((t) => (t.id === track.id ? { ...t, ...updated } : t)),
+                          });
+                        }}
+                      />
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one below.</p>
+              <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one.</p>
             )}
-
-            <AddTrackForm
-              releaseId={release.id}
-              nextTrackNumber={release.tracks.length + 1}
-              uploadMedia={api.uploadMedia}
-              createTrack={api.createTrack}
-              onCreated={(track) =>
-                setRelease({
-                  ...release,
-                  tracks: [
-                    ...release.tracks,
-                    {
-                      id: track.id,
-                      title: track.title,
-                      trackNumber: track.trackNumber,
-                      mediaType: track.mediaType,
-                      status: track.status,
-                      lyrics: track.lyrics,
-                      coverImageKey: track.coverImageKey,
-                    },
-                  ],
-                })
-              }
-            />
           </section>
+          </div>
+
+          <PreviewPanel
+            title={release.title}
+            artistName={artistName}
+            coverUrl={release.coverUrl}
+            tracks={release.tracks}
+            getTrackPlayUrl={api.getTrackPlayUrl}
+          />
+          </div>
         </main>
       )}
       {playing ? (

@@ -45,7 +45,17 @@ const Release = Type.Object({
 
 const CascadeCounts = Type.Object({ tracks: Type.Integer(), cards: Type.Integer() });
 
-const ReleaseWithTracks = Type.Intersect([Release, Type.Object({ tracks: Type.Array(Track) })]);
+// Only the single-release GET/PATCH responses resolve a presigned
+// cover URL — the list endpoint already has its own (ReleaseSummary
+// below), and create/archive/restore responses aren't rendered
+// anywhere that needs one, so they stay on the cheaper plain `Release`
+// shape instead of paying for a presign call they'd never use.
+const ReleaseWithCoverUrl = Type.Intersect([
+  Release,
+  Type.Object({ coverUrl: Type.Union([Type.String(), Type.Null()]) }),
+]);
+
+const ReleaseWithTracks = Type.Intersect([ReleaseWithCoverUrl, Type.Object({ tracks: Type.Array(Track) })]);
 
 const ReleaseSummary = Type.Intersect([
   Release,
@@ -160,6 +170,7 @@ export async function adminReleaseRoutes(app: FastifyInstance) {
       }
       return {
         ...serializeRelease(release),
+        coverUrl: await resolveCoverUrl(release.coverImageKey),
         tracks: release.tracks.map((track) => ({
           id: track.id,
           title: track.title,
@@ -190,7 +201,7 @@ export async function adminReleaseRoutes(app: FastifyInstance) {
           releasedAt: Type.Optional(Type.String({ format: "date-time" })),
           coverImageKey: Type.Optional(Type.String()),
         }),
-        response: { 200: Release, 400: ErrorResponse, 404: ErrorResponse },
+        response: { 200: ReleaseWithCoverUrl, 400: ErrorResponse, 404: ErrorResponse },
       },
     },
     async (request, reply) => {
@@ -221,7 +232,7 @@ export async function adminReleaseRoutes(app: FastifyInstance) {
       }
 
       const release = await prisma.release.update({ where: { id: existing.id }, data });
-      return serializeRelease(release);
+      return { ...serializeRelease(release), coverUrl: await resolveCoverUrl(release.coverImageKey) };
     },
   );
 

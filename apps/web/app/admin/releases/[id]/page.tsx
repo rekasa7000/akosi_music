@@ -3,27 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  ExternalLinkIcon,
-  Loader2Icon,
-  LockIcon,
-  PauseIcon,
-  PencilIcon,
-  PlayIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, LockIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
 import * as api from "@/lib/admin-api";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { Badge } from "@/components/ui/badge";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
-import { AddTrackForm } from "@/components/admin/catalog/add-track-form";
+import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
+import { PreviewPanel } from "@/components/admin/catalog/preview-panel";
 import { EditTrackDialog } from "@/components/admin/catalog/edit-track-dialog";
 import { TrackPlayer } from "@/components/admin/track-player";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { cn } from "@/lib/utils";
 
-const STATUS_STYLES: Record<string, string> = {
-  READY: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+// READY is the expected, default state for a track — flagging it on
+// every row is noise, not information. Only the exceptional states
+// (still processing, failed) earn a badge; see operate.md's "accent
+// color for state indicators only."
+const EXCEPTIONAL_STATUS_LABEL: Record<string, string> = {
+  PROCESSING: "Processing…",
+  FAILED: "Failed",
 };
 
 export default function ReleaseDetailPage() {
@@ -144,7 +141,9 @@ export default function ReleaseDetailPage() {
             </p>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 lg:grid-cols-[18rem_1fr]">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem]">
+          <div className="min-w-0">
+          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 sm:grid-cols-[18rem_1fr]">
             <CoverUploader
               purpose="release-cover"
               uploadMedia={api.uploadMedia}
@@ -181,16 +180,46 @@ export default function ReleaseDetailPage() {
           </div>
 
           <section className="mt-10">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-xl font-bold">
                 Tracks {release.tracks.length > 0 ? `(${release.tracks.length})` : ""}
               </h2>
-              <Link
-                href="/admin/cards"
-                className="text-sm font-medium text-akosi-accent-2 hover:underline"
-              >
-                Manage cards
-              </Link>
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/admin/cards"
+                  className="text-sm font-medium text-akosi-accent-2 hover:underline"
+                >
+                  Manage cards
+                </Link>
+                {!release.deletedAt ? (
+                  <NewTrackDialog
+                    releaseId={release.id}
+                    nextTrackNumber={release.tracks.length + 1}
+                    uploadMedia={api.uploadMedia}
+                    createTrack={api.createTrack}
+                    onCreated={(track) =>
+                      setRelease({
+                        ...release,
+                        tracks: [
+                          ...release.tracks,
+                          {
+                            id: track.id,
+                            title: track.title,
+                            trackNumber: track.trackNumber,
+                            mediaType: track.mediaType,
+                            status: track.status,
+                            lyrics: track.lyrics,
+                            coverImageKey: track.coverImageKey,
+                            cardCount: 0,
+                            locked: false,
+                            deletedAt: null,
+                          },
+                        ],
+                      })
+                    }
+                  />
+                ) : null}
+              </div>
             </div>
 
             {release.tracks.length > 0 ? (
@@ -198,11 +227,13 @@ export default function ReleaseDetailPage() {
                 {release.tracks.map((track, i) => {
                   const isPlaying = playing?.trackId === track.id;
                   const isLoading = loadingTrackId === track.id;
+                  const exceptionalStatus = EXCEPTIONAL_STATUS_LABEL[track.status];
+                  const hasMeta = Boolean(track.deletedAt || exceptionalStatus || track.locked);
                   return (
                     <div
                       key={track.id}
                       className={cn(
-                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 bg-akosi-surface py-3.5 pr-5 pl-6",
+                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 bg-akosi-surface py-3.5 pr-3 pl-6",
                         track.locked ? "border-akosi-accent-2/30" : "border-akosi-fg/10",
                         track.deletedAt && "opacity-60",
                       )}
@@ -235,32 +266,30 @@ export default function ReleaseDetailPage() {
                           <PlayIcon className="size-4" />
                         )}
                       </button>
-                      <p className="min-w-0 flex-1 truncate font-medium">{track.title}</p>
-                      {track.deletedAt ? (
-                        <Badge variant="outline" className="border-akosi-accent-2/30 text-akosi-accent-2">
-                          Archived
-                        </Badge>
-                      ) : null}
-                      {track.locked ? (
-                        <Badge className="gap-1 border-none bg-akosi-accent-2/15 text-akosi-accent-2">
-                          <LockIcon className="size-3" />
-                          {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
-                        </Badge>
-                      ) : null}
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          "border-akosi-fg/15 text-akosi-muted-fg",
-                          STATUS_STYLES[track.status],
-                        )}
-                      >
-                        {track.status}
-                      </Badge>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{track.title}</p>
+                        {/* Quiet inline meta, not a row of badges — only
+                            the exceptional states earn the reader's
+                            attention (operate.md: state indicators, not
+                            decoration). */}
+                        {hasMeta ? (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
+                            {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
+                            {exceptionalStatus ? <span>{exceptionalStatus}</span> : null}
+                            {track.locked ? (
+                              <span className="inline-flex items-center gap-1">
+                                <LockIcon className="size-3" />
+                                {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
                       {!track.deletedAt ? (
                         <button
                           type="button"
                           onClick={() => setEditingTrackId(track.id)}
-                          className="shrink-0 rounded-full p-1.5 text-akosi-muted-fg transition-colors hover:bg-akosi-fg/10 hover:text-akosi-fg"
+                          className="shrink-0 rounded-full p-2 text-akosi-muted-fg transition-colors hover:bg-akosi-fg/10 hover:text-akosi-fg"
                         >
                           <PencilIcon className="size-3.5" />
                           <span className="sr-only">Edit track</span>
@@ -298,38 +327,19 @@ export default function ReleaseDetailPage() {
                 })}
               </div>
             ) : (
-              <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one below.</p>
+              <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one.</p>
             )}
-
-            {!release.deletedAt ? (
-              <AddTrackForm
-                releaseId={release.id}
-                nextTrackNumber={release.tracks.length + 1}
-                uploadMedia={api.uploadMedia}
-                createTrack={api.createTrack}
-                onCreated={(track) =>
-                  setRelease({
-                    ...release,
-                    tracks: [
-                      ...release.tracks,
-                      {
-                        id: track.id,
-                        title: track.title,
-                        trackNumber: track.trackNumber,
-                        mediaType: track.mediaType,
-                        status: track.status,
-                        lyrics: track.lyrics,
-                        coverImageKey: track.coverImageKey,
-                        cardCount: 0,
-                        locked: false,
-                        deletedAt: null,
-                      },
-                    ],
-                  })
-                }
-              />
-            ) : null}
           </section>
+          </div>
+
+          <PreviewPanel
+            title={release.title}
+            artistName={artist?.name ?? ""}
+            coverUrl={release.coverUrl}
+            tracks={release.tracks}
+            getTrackPlayUrl={api.getTrackPlayUrl}
+          />
+          </div>
         </main>
       )}
       {playing ? (

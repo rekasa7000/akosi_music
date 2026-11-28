@@ -183,7 +183,12 @@ export type Release = {
   deletedAt: string | null;
 };
 
-export type ReleaseWithTracks = Release & { tracks: TrackSummary[] };
+// Only the single-release GET/PATCH responses resolve a presigned
+// cover URL (needed for the fan-preview panel) — the list endpoint
+// has its own ReleaseSummary.coverUrl already.
+export type ReleaseWithCoverUrl = Release & { coverUrl: string | null };
+
+export type ReleaseWithTracks = ReleaseWithCoverUrl & { tracks: TrackSummary[] };
 
 export type Track = {
   id: string;
@@ -253,7 +258,7 @@ export function updateRelease(
   id: string,
   params: { title?: string; releasedAt?: string; coverImageKey?: string },
 ) {
-  return request<Release>(`/admin/releases/${encodeURIComponent(id)}`, {
+  return request<ReleaseWithCoverUrl>(`/admin/releases/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify(params),
   });

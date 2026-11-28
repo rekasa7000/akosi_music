@@ -392,21 +392,20 @@ export default function ArtistDetailPage() {
                                 <PlayIcon className="size-3.5" />
                               )}
                             </button>
-                            <p className="min-w-0 flex-1 truncate font-medium">{track.title}</p>
-                            {track.deletedAt ? (
-                              <Badge variant="outline" className="border-akosi-accent-2/30 text-akosi-accent-2">
-                                Archived
-                              </Badge>
-                            ) : null}
-                            {track.locked ? (
-                              <Badge
-                                variant="outline"
-                                className="gap-1 border-akosi-fg/15 text-akosi-muted-fg"
-                              >
-                                <LockIcon className="size-3" />
-                                {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
-                              </Badge>
-                            ) : null}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-medium">{track.title}</p>
+                              {track.deletedAt || track.locked ? (
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
+                                  {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
+                                  {track.locked ? (
+                                    <span className="inline-flex items-center gap-1">
+                                      <LockIcon className="size-3" />
+                                      {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                            </div>
                             <span className="shrink-0 text-sm tabular-nums text-akosi-muted-fg">
                               {track.playCount} play{track.playCount === 1 ? "" : "s"}
                             </span>
