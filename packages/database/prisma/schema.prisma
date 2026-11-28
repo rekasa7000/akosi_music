@@ -285,6 +285,9 @@ model FeedbackSubmission {
   releaseId String?
   trackId   String?
   createdAt DateTime @default(now())
+  // Set by the admin once they've read/handled it — the only state
+  // this table has, since there's no reply flow (see contactEmail).
+  resolvedAt DateTime?
 
   @@map("feedback_submissions")
 }

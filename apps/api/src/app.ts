@@ -11,6 +11,7 @@ import { adminReleaseRoutes } from "./routes/admin-releases.js";
 import { adminTrackRoutes } from "./routes/admin-tracks.js";
 import { adminMediaRoutes } from "./routes/admin-media.js";
 import { adminCardRoutes } from "./routes/admin-cards.js";
+import { adminFeedbackRoutes } from "./routes/admin-feedback.js";
 import { adminStatsRoutes } from "./routes/admin-stats.js";
 import { artistAuthRoutes } from "./routes/artist-auth.js";
 import { artistReleaseRoutes } from "./routes/artist-releases.js";
@@ -113,6 +114,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(adminTrackRoutes);
   await app.register(adminMediaRoutes);
   await app.register(adminCardRoutes);
+  await app.register(adminFeedbackRoutes);
   await app.register(adminStatsRoutes);
   await app.register(artistAuthRoutes);
   await app.register(artistReleaseRoutes);
