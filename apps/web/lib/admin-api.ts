@@ -546,3 +546,38 @@ export function createCardsBulk(params: { trackId: string; uids: string[]; editi
 export function deleteCardPermanently(id: string) {
   return request<{ ok: true }>(`/admin/cards/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+// --- Feedback inbox ---
+
+export type FeedbackType = "ERROR" | "FEEDBACK";
+
+export type Feedback = {
+  id: string;
+  type: FeedbackType;
+  message: string;
+  rating: number | null;
+  contactEmail: string | null;
+  releaseTitle: string | null;
+  trackTitle: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+};
+
+export function listFeedback(params: { type?: FeedbackType; resolved?: boolean } = {}) {
+  const qs = new URLSearchParams();
+  if (params.type) qs.set("type", params.type);
+  if (params.resolved !== undefined) qs.set("resolved", String(params.resolved));
+  const query = qs.toString();
+  return request<Feedback[]>(`/admin/feedback${query ? `?${query}` : ""}`);
+}
+
+export function setFeedbackResolved(id: string, resolved: boolean) {
+  return request<Feedback>(`/admin/feedback/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ resolved }),
+  });
+}
+
+export function deleteFeedbackPermanently(id: string) {
+  return request<{ ok: true }>(`/admin/feedback/${encodeURIComponent(id)}`, { method: "DELETE" });
+}

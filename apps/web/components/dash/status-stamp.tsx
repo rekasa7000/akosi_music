@@ -22,6 +22,11 @@ export const CARD_STATUS_TONE: Record<string, StampTone> = {
   FAILED: "muted",
 };
 
+export const FEEDBACK_TYPE_TONE: Record<string, StampTone> = {
+  ERROR: "accent-2",
+  FEEDBACK: "accent",
+};
+
 export function StatusStamp({
   tone = "muted",
   children,

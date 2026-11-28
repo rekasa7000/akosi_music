@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCardIcon, LayoutDashboardIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { CreditCardIcon, InboxIcon, LayoutDashboardIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import * as api from "@/lib/admin-api";
 import { DashShell, type DashNavItem } from "@/components/dash/dash-shell";
 
@@ -10,6 +10,7 @@ const NAV_ITEMS: DashNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon, exact: true },
   { href: "/admin/artists", label: "Artists", icon: UsersIcon },
   { href: "/admin/cards", label: "Cards", icon: CreditCardIcon },
+  { href: "/admin/feedback", label: "Feedback", icon: InboxIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
