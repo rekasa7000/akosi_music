@@ -406,7 +406,13 @@ function VideoOverlay({ playback, onClose }: { playback: PlayResponse; onClose: 
         onClick={(e) => e.stopPropagation()}
       >
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-        <video ref={ref} src={playback.url} onClick={togglePlay} className="block w-full cursor-pointer" />
+        <video
+          ref={ref}
+          src={playback.url}
+          onClick={togglePlay}
+          playsInline
+          className="block w-full cursor-pointer"
+        />
 
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-linear-to-b from-black/70 to-transparent p-4">
           <div className="min-w-0">
