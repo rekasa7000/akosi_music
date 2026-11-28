@@ -126,10 +126,15 @@ export function PreviewPanel({
                 }}
                 // The real page gives this min-h-dvh (the device's full
                 // viewport) — inside this fixed-size phone mockup that
-                // would overflow the frame entirely, so it's bounded to
-                // the same aspect-square footprint the idle state below
-                // uses instead.
-                className="aspect-square w-full shrink-0"
+                // would overflow the frame entirely. The mockup's own
+                // frame is already a believable phone aspect ratio
+                // (aspect-[9/19] on the parent), so filling 100% of
+                // *that* instead reproduces the real full-bleed-photo
+                // proportions — title/controls as a thin strip at the
+                // bottom, not squashed into a short square. Matches the
+                // real page's behavior of scrolling past the hero to
+                // reach the tracklist below.
+                className="h-full w-full shrink-0"
                 logoClassName="h-5"
               />
             ) : (
