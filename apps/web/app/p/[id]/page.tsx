@@ -145,14 +145,21 @@ export default function TapLandingPage() {
   if (isMobile === null) return null;
   if (isMobile === false) return <DesktopBlocked />;
 
+  // NowPlayingHero renders its own logo in front of the cover photo —
+  // showing this page-level header too would stack two logos on top
+  // of each other.
+  const showingHero = Boolean(playback && nowPlayingTrack);
+
   return (
     <div className="dark min-h-dvh bg-akosi-bg font-sans text-akosi-fg">
-      <header className="flex flex-col items-center gap-1 pt-6 pb-2">
-        <AkosiWordmark />
-        <span className="rounded-full bg-akosi-fg/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-akosi-muted-fg uppercase">
-          Beta
-        </span>
-      </header>
+      {!showingHero ? (
+        <header className="flex flex-col items-center gap-1 pt-6 pb-2">
+          <AkosiWordmark />
+          <span className="rounded-full bg-akosi-fg/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-akosi-muted-fg uppercase">
+            Beta
+          </span>
+        </header>
+      ) : null}
 
       {error ? (
         <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">

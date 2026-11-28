@@ -95,12 +95,17 @@ export function PreviewPanel({
             <div className="h-4 w-24 rounded-full bg-black" />
           </div>
           <div className="flex h-full flex-col overflow-y-auto font-sans text-akosi-fg">
-            <header className="flex shrink-0 flex-col items-center gap-1 pt-7 pb-2">
-              <AkosiWordmark className="h-5" />
-              <span className="rounded-full bg-akosi-fg/10 px-1.5 py-0.5 text-[8px] font-medium tracking-wide text-akosi-muted-fg uppercase">
-                Beta
-              </span>
-            </header>
+            {/* NowPlayingHero renders its own logo in front of the cover
+                photo — this header is only for the non-playing states,
+                so the two never stack. */}
+            {!(playback && nowPlayingId) ? (
+              <header className="flex shrink-0 flex-col items-center gap-1 pt-7 pb-2">
+                <AkosiWordmark className="h-5" />
+                <span className="rounded-full bg-akosi-fg/10 px-1.5 py-0.5 text-[8px] font-medium tracking-wide text-akosi-muted-fg uppercase">
+                  Beta
+                </span>
+              </header>
+            ) : null}
 
             {playback && nowPlayingId ? (
               <NowPlayingHero
@@ -119,6 +124,13 @@ export function PreviewPanel({
                   setPlayback(null);
                   setNowPlayingId(null);
                 }}
+                // The real page gives this min-h-dvh (the device's full
+                // viewport) — inside this fixed-size phone mockup that
+                // would overflow the frame entirely, so it's bounded to
+                // the same aspect-square footprint the idle state below
+                // uses instead.
+                className="aspect-square w-full shrink-0"
+                logoClassName="h-5"
               />
             ) : (
               <div className="px-5 pt-3">

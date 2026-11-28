@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2Icon, MusicIcon, PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from "lucide-react";
 import type { MediaType } from "@/lib/public-api";
+import { AkosiWordmark } from "@/components/admin/wordmark";
 import { cn } from "@/lib/utils";
 
 function formatTime(seconds: number): string {
@@ -59,6 +60,8 @@ export function NowPlayingHero({
   hasPrev,
   hasNext,
   onError,
+  className,
+  logoClassName,
 }: {
   url: string;
   mediaType: MediaType;
@@ -70,6 +73,13 @@ export function NowPlayingHero({
   hasPrev: boolean;
   hasNext: boolean;
   onError?: () => void;
+  // Overrides the root's height/aspect sizing — the real tap page wants
+  // this to fill the device viewport (the default, min-h-dvh), but the
+  // admin preview panel embeds this same component inside a small fixed
+  // phone-bezel mockup where dvh units would blow straight through the
+  // mock's bounds, so it passes a container-relative size instead.
+  className?: string;
+  logoClassName?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -161,7 +171,20 @@ export function NowPlayingHero({
   // it doesn't need to be exact, only close enough that the art reads
   // as "the size of the phone" rather than a card floating in a list.
   return (
-    <div className="relative min-h-[calc(100dvh-5.5rem)] w-full overflow-hidden bg-black">
+    <div className={cn("relative w-full overflow-hidden bg-black", className ?? "min-h-dvh")}>
+      {/* The logo sits in front of the cover photo itself, not in a
+          separate bar above it — the photo goes edge-to-edge behind it,
+          with just enough of a top scrim to keep the wordmark legible. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center gap-1 bg-linear-to-b from-black/70 via-black/15 to-transparent pt-5 pb-10"
+      >
+        <AkosiWordmark className={logoClassName} />
+        <span className="rounded-full bg-black/40 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/80 uppercase backdrop-blur-sm">
+          Beta
+        </span>
+      </div>
+
       {mediaType === "AUDIO" ? (
         <>
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
