@@ -164,8 +164,12 @@
   * {
     @apply border-border outline-ring/50;
     }
+  /* Every page paints its own bg-akosi-bg wrapper, but body/html show
+     through during mobile dvh gaps and rubber-band overscroll — keep
+     this in the same brand color so that gap doesn't flash stock
+     black/white instead of the themed background. */
   body {
-    @apply bg-background text-foreground;
+    @apply bg-akosi-bg text-akosi-fg;
     }
   html {
     @apply font-sans;
