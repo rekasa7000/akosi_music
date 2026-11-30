@@ -21,7 +21,8 @@ export function PageHeader({
 }: {
   // The portal this page belongs to, printed on the stub.
   eyebrow: string;
-  title: string;
+  // Usually the page name; may be a composed headline (artist greeting).
+  title: ReactNode;
   description?: string;
   // The oversized cropped background word — defaults to the title.
   word?: string;
@@ -44,7 +45,7 @@ export function PageHeader({
         aria-hidden="true"
         className="akosi-header-word pointer-events-none absolute -right-2 bottom-[-0.35em] text-[clamp(5rem,22vw,13rem)] whitespace-nowrap select-none"
       >
-        {word ?? title}
+        {word ?? (typeof title === "string" ? title : "")}
       </span>
       <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
       <div className="relative flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-2 border-dashed border-akosi-fg/20 bg-akosi-accent px-5 py-2 text-white sm:px-8">

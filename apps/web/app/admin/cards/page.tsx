@@ -541,6 +541,7 @@ export default function CardsPage() {
                                       <CardSlip
                                         key={card.id}
                                         card={card}
+                                        code={card.uid}
                                         tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
                                         actions={
                                           <>

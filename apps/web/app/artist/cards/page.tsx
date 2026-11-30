@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { NfcIcon } from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
 import { EmptyState } from "@/components/dash/empty-state";
-import { StatusStamp, CARD_STATUS_TONE } from "@/components/dash/status-stamp";
-import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
-import { cn } from "@/lib/utils";
+import { StatusStamp } from "@/components/dash/status-stamp";
+import { CardSlip } from "@/components/kazari";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -16,11 +14,10 @@ function provisionedLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-// A provisioned card rendered as the physical object it stands for:
-// foil sweep, ticket-stub notches, stamped status. The printed serial
-// is derived from the card's internal id — the uid (unlock code)
-// never reaches this page.
-function FoilCardTile({ card, idx }: { card: api.ArtistCard; idx: number }) {
+// A provisioned card rendered as the physical object it stands for: a
+// slip in this artist's suite, the public serial on its band (the uid —
+// the unlock code — never reaches this page), ownership in the corner.
+function CardTile({ card, idx, me }: { card: api.ArtistCard; idx: number; me: api.Me }) {
   // Sampled once per mount rather than read live — Date.now() is an
   // impure read, and a badge that's already showing doesn't need to
   // flip off mid-session just because the tile re-rendered. A lazy
@@ -31,64 +28,31 @@ function FoilCardTile({ card, idx }: { card: api.ArtistCard; idx: number }) {
   const revoked = card.status === "REVOKED";
 
   return (
-    <li
-      className={cn(
-        "group akosi-rise relative transition-transform duration-300 lg:hover:rotate-0",
-        idx % 3 === 0 ? "lg:-rotate-1" : idx % 3 === 2 ? "lg:rotate-1" : "",
-        revoked && "opacity-60",
-      )}
-      style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}
-    >
-      <div
-        className="akosi-ticket relative aspect-[8/5] overflow-hidden rounded-[1.25rem] p-4 text-[#fff4e4]"
-        style={{ background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/50 via-black/20 to-transparent"
-        />
-        <div aria-hidden="true" className="akosi-foil-shine pointer-events-none absolute inset-0" />
-        <NfcIcon aria-hidden="true" className="absolute top-4 right-4 size-6 text-white/70" strokeWidth={1.75} />
-        <div className="relative flex h-full flex-col justify-between">
-          <div className="min-w-0 pr-8">
-            <p className="truncate font-display text-lg leading-tight font-bold">{card.trackTitle}</p>
-            <p className="truncate text-sm opacity-80">{card.releaseTitle}</p>
-          </div>
-          <div className="flex items-end justify-between gap-2">
-            {/* A dedicated dark chip, not just the card's diagonal
-                overlay (which fades to transparent in this exact
-                corner) — one of the three foil sweeps goes near-white
-                here, which made the serial unreadable against it. */}
-            <p className="rounded-md bg-black/55 px-2 py-0.5 font-mono text-base font-semibold tracking-widest text-white">
-              Nº {card.serial}
-            </p>
-            <span className="font-display text-xs opacity-80">akosi ♪</span>
-          </div>
-        </div>
-      </div>
-      {/* Stamps sit on the frame, not inside the data line. */}
-      <div className="absolute -top-2 left-3 flex gap-1.5">
-        <StatusStamp tone={CARD_STATUS_TONE[card.status] ?? "muted"}>{card.status}</StatusStamp>
-        {/* The screen's single highlight: freshly provisioned cards. */}
-        {isNew && !revoked ? <StatusStamp tone="highlight">New</StatusStamp> : null}
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-        <span className="min-w-0 truncate text-akosi-muted-fg">
-          {card.editionLabel ?? "Standard edition"} · {provisionedLabel(card.provisionedAt)}
-        </span>
-        <span className="shrink-0 font-medium tabular-nums">
-          {card.playCount} play{card.playCount === 1 ? "" : "s"}
-        </span>
-      </div>
+    <li className="akosi-rise min-w-0" style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}>
+      <CardSlip
+        card={{
+          ...card,
+          artistId: me.artistId,
+          artistName: me.artistName,
+          editionLabel: card.editionLabel ?? "Standard edition",
+        }}
+        code={`Nº ${card.serial}`}
+        tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
+        // The screen's single highlight: freshly provisioned cards.
+        flag={isNew && !revoked ? <StatusStamp tone="highlight">New</StatusStamp> : null}
+      />
+      <p className="mt-1 truncate px-0.5 text-xs text-akosi-muted-fg">{provisionedLabel(card.provisionedAt)}</p>
     </li>
   );
 }
 
 export default function ArtistCardsPage() {
   const [cards, setCards] = useState<api.ArtistCard[] | null>(null);
+  const [me, setMe] = useState<api.Me | null>(null);
 
   useEffect(() => {
     api.listCards().then(setCards);
+    api.me().then(setMe).catch(() => {});
   }, []);
 
   const grouped = useMemo(() => {
@@ -109,10 +73,15 @@ export default function ArtistCardsPage() {
           title="my cards"
           word="drops"
           description="Every physical card out there with your music on it, edition by edition."
+          meta={
+            cards
+              ? `${cards.length} cards · ${cards.filter((c) => c.status === "CLAIMED").length} claimed`
+              : undefined
+          }
         />
 
         <div className="mt-6">
-          {grouped === null ? (
+          {grouped === null || me === null ? (
             <p className="text-sm text-akosi-muted-fg">Loading…</p>
           ) : grouped.length === 0 ? (
             <EmptyState
@@ -130,9 +99,9 @@ export default function ArtistCardsPage() {
                       {groupCards.filter((c) => c.status !== "REVOKED").length}/{groupCards.length} active
                     </p>
                   </div>
-                  <ul className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-6 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
                     {groupCards.map((card, idx) => (
-                      <FoilCardTile key={card.id} card={card} idx={idx} />
+                      <CardTile key={card.id} card={card} idx={idx} me={me} />
                     ))}
                   </ul>
                 </section>

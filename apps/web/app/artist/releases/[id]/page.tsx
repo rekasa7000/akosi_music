@@ -7,6 +7,7 @@ import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, PauseIcon, PencilIcon, Pl
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
+import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
 import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
 import { PreviewPanel } from "@/components/admin/catalog/preview-panel";
 import { EditTrackDialog } from "@/components/admin/catalog/edit-track-dialog";
@@ -34,13 +35,17 @@ export default function ArtistReleaseDetailPage() {
   const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
   const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
   const [artistName, setArtistName] = useState("");
+  const [artistId, setArtistId] = useState<string | null>(null);
 
   useEffect(() => {
     api.getRelease(params.id).then(setRelease).catch(() => setNotFound(true));
   }, [params.id]);
 
   useEffect(() => {
-    api.me().then((me) => setArtistName(me.artistName));
+    api.me().then((me) => {
+      setArtistName(me.artistName);
+      setArtistId(me.artistId);
+    });
   }, []);
 
   async function handlePlay(track: { id: string }) {
@@ -84,7 +89,7 @@ export default function ArtistReleaseDetailPage() {
       ) : !release ? (
         <p className="p-8 text-sm text-akosi-muted-fg">Loading…</p>
       ) : (
-        <main className="px-8 py-10">
+        <main className="px-4 py-6 sm:px-8 sm:py-10">
           <div className="mb-8 flex items-center justify-between">
             <Link
               href="/artist"
@@ -135,6 +140,27 @@ export default function ArtistReleaseDetailPage() {
               purpose="release-cover"
               uploadMedia={api.uploadMedia}
               currentKey={release.coverImageKey}
+              currentUrl={release.coverUrl}
+              overlay={
+                artistId ? (
+                  <ObiBand
+                    title={release.title}
+                    code={catalogCode(release.id)}
+                    status={`${artistName} · ${release.tracks.length} track${release.tracks.length === 1 ? "" : "s"}`}
+                    tone={suiteFor(artistId).tone}
+                    lead={
+                      <Crest
+                        name={artistName}
+                        artistId={artistId}
+                        size={28}
+                        label={false}
+                        tone={suiteFor(artistId).tone === "fg" ? "accent" : "fg"}
+                      />
+                    }
+                    className="-inset-x-px bottom-[10%]"
+                  />
+                ) : null
+              }
               onUploaded={async (coverImageKey) => {
                 const updated = await api.updateRelease(release.id, { coverImageKey });
                 setRelease({ ...release, ...updated });
@@ -142,8 +168,11 @@ export default function ArtistReleaseDetailPage() {
             />
 
             <div className="space-y-5">
-              <p className="text-sm font-medium tracking-wide text-akosi-muted-fg uppercase">
+              <p className="flex items-center gap-3 font-display text-xs font-bold tracking-[0.2em] text-akosi-accent-2 uppercase">
                 Release
+                <span className="font-mono text-xs font-normal tracking-wider text-akosi-muted-fg normal-case">
+                  {catalogCode(release.id)}
+                </span>
               </p>
 
               <div>
@@ -208,7 +237,7 @@ export default function ArtistReleaseDetailPage() {
                     <div
                       key={track.id}
                       className={cn(
-                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface py-3.5 pr-3 pl-6",
+                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface py-3.5 pr-3 pl-4",
                         track.deletedAt && "opacity-60",
                       )}
                     >
@@ -286,6 +315,8 @@ export default function ArtistReleaseDetailPage() {
           <PreviewPanel
             title={release.title}
             artistName={artistName}
+            artistId={artistId ?? undefined}
+            releaseId={release.id}
             coverUrl={release.coverUrl}
             tracks={release.tracks}
             getTrackPlayUrl={api.getTrackPlayUrl}

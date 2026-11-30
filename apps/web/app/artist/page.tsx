@@ -1,19 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DiscIcon, HeartIcon, MusicIcon, PlayIcon, WalletCardsIcon } from "lucide-react";
+import { DiscIcon, HeartIcon, PlayIcon, WalletCardsIcon } from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
-import { StageLight } from "@/components/admin/stage-light";
+import { PageHeader } from "@/components/dash/page-header";
+import { Crest, ReleaseSlip } from "@/components/kazari";
 import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { EmptyState } from "@/components/dash/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { NewReleaseDialog } from "@/components/artist/new-release-dialog";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
-import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
 
 export default function ArtistDashboardPage() {
@@ -22,10 +20,6 @@ export default function ArtistDashboardPage() {
   const [stats, setStats] = useState<api.ArtistStats | null>(null);
   const [releases, setReleases] = useState<api.ReleaseSummary[] | null>(null);
   const [archived, setArchived] = useState(false);
-  // Presigned cover URLs can 404 (e.g. storage object missing/expired) —
-  // tracked per-release so one broken cover falls back to the placeholder
-  // instead of showing the browser's broken-image icon.
-  const [brokenCovers, setBrokenCovers] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     api.me().then(setMe).catch(() => {});
@@ -70,39 +64,30 @@ export default function ArtistDashboardPage() {
     <ArtistShell>
       <div className="px-4 py-6 sm:px-8 sm:py-10">
         {/* Hero greeting — the artist's own name is the headline act,
-            set in oversized display type over the stage light. */}
-        <div className="relative overflow-hidden rounded-3xl border-2 border-akosi-fg/15">
-          <StageLight />
-          <span
-            aria-hidden="true"
-            className="akosi-header-word pointer-events-none absolute -right-2 bottom-[-0.35em] text-[clamp(5rem,22vw,13rem)] whitespace-nowrap select-none"
-          >
-            {me?.artistName ?? "akosi"}
-          </span>
-          <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
-          <div className="relative flex flex-wrap items-end justify-between gap-4 px-5 py-8 sm:px-8 sm:py-12">
-            <div className="min-w-0">
-              <p className="font-display text-xs font-semibold tracking-[0.2em] text-akosi-accent-2 uppercase">
-                akosi artist portal
-              </p>
-              <h1 className="mt-1 font-display text-[clamp(2.5rem,8vw,4rem)] leading-[0.95] font-bold tracking-tight">
-                {firstName ? (
-                  <>
-                    good to see you,
-                    <br />
-                    <span className="text-akosi-accent-2">{me!.artistName}</span>
-                  </>
-                ) : (
-                  "welcome back"
-                )}
-              </h1>
-              <p className="mt-3 max-w-prose text-base text-akosi-muted-fg">
-                Tonight&apos;s numbers — your releases, your cards, your crowd.
-              </p>
-            </div>
-            <NewReleaseDialog onCreated={goToNewRelease} />
-          </div>
-        </div>
+            their crest stamped beside it, live facts on the stub. */}
+        <PageHeader
+          eyebrow="akosi artist portal"
+          word={me?.artistName ?? "akosi"}
+          lead={me ? <Crest name={me.artistName} artistId={me.artistId} size={72} /> : null}
+          title={
+            firstName ? (
+              <>
+                good to see you,
+                <br />
+                <span className="text-akosi-accent-2">{me!.artistName}</span>
+              </>
+            ) : (
+              "welcome back"
+            )
+          }
+          description="Tonight's numbers — your releases, your cards, your crowd."
+          meta={
+            stats
+              ? `${stats.releaseCount} releases · ${stats.cardCount} cards · ${stats.ownerCount} owners`
+              : undefined
+          }
+          actions={<NewReleaseDialog onCreated={goToNewRelease} />}
+        />
 
         {tickerItems.length > 0 ? (
           <div className="mt-4">
@@ -173,7 +158,7 @@ export default function ArtistDashboardPage() {
               ))}
             </div>
           </div>
-          {releases === null ? (
+          {releases === null || me === null ? (
             <p className="text-sm text-akosi-muted-fg">Loading…</p>
           ) : releases.length === 0 ? (
             archived ? (
@@ -187,68 +172,34 @@ export default function ArtistDashboardPage() {
               />
             )
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-              {releases.map((release, idx) => {
-                const hasCover = Boolean(release.coverUrl) && !brokenCovers.has(release.id);
-                return (
-                  <Link
-                    key={release.id}
+            // Your collection, printed as a matched suite of slips.
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-6 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
+              {releases.map((release, idx) => (
+                <div key={release.id} className="akosi-rise relative min-w-0" style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}>
+                  <ReleaseSlip
+                    release={{ ...release, artistId: me.artistId, artistName: me.artistName }}
                     href={`/artist/releases/${release.id}`}
-                    className={cn(
-                      "group akosi-rise relative rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-3 transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/40 hover:shadow-[0_20px_40px_-24px] hover:shadow-akosi-accent/40 lg:hover:rotate-0",
-                      idx % 2 === 0 ? "lg:-rotate-1" : "lg:rotate-1",
-                      release.deletedAt && "opacity-60",
-                    )}
-                    style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}
-                  >
-                    <div
-                      className="absolute top-2 left-2 z-10 rounded-full bg-akosi-surface/90"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
+                    tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
+                    showArtist={false}
+                  />
+                  <div className="absolute top-1 left-1 z-20 rounded-full bg-akosi-surface">
+                    <LifecycleMenu
+                      deletedAt={release.deletedAt}
+                      itemLabel="release"
+                      size="sm"
+                      getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
+                      onArchive={async () => {
+                        await api.archiveRelease(release.id);
+                        removeFromList(release.id);
                       }}
-                    >
-                      <LifecycleMenu
-                        deletedAt={release.deletedAt}
-                        itemLabel="release"
-                        size="sm"
-                        getCascadeCounts={() => api.getReleaseCascadeCounts(release.id)}
-                        onArchive={async () => {
-                          await api.archiveRelease(release.id);
-                          removeFromList(release.id);
-                        }}
-                        onRestore={async () => {
-                          await api.restoreRelease(release.id);
-                          if (archived) removeFromList(release.id);
-                        }}
-                      />
-                    </div>
-                    <div
-                      className="relative mb-3 aspect-square overflow-hidden rounded-xl"
-                      style={!hasCover ? { background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] } : undefined}
-                    >
-                      {hasCover ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={release.coverUrl!}
-                          alt=""
-                          className="size-full object-cover"
-                          onError={() => setBrokenCovers((prev) => new Set(prev).add(release.id))}
-                        />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-white/80">
-                          <MusicIcon className="size-8" strokeWidth={1.5} />
-                        </div>
-                      )}
-                      <div aria-hidden="true" className="akosi-foil-shine pointer-events-none absolute inset-0" />
-                      <Badge className="absolute top-2 right-2 border-none bg-black/60 text-[10px] text-white backdrop-blur-sm">
-                        {release.trackCount} track{release.trackCount === 1 ? "" : "s"}
-                      </Badge>
-                    </div>
-                    <p className="truncate font-medium group-hover:text-akosi-accent-2">{release.title}</p>
-                  </Link>
-                );
-              })}
+                      onRestore={async () => {
+                        await api.restoreRelease(release.id);
+                        if (archived) removeFromList(release.id);
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
