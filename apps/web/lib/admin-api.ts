@@ -497,6 +497,7 @@ export type CardRun = {
   claimedCount: number;
   revokedCount: number;
   lastProvisionedAt: string;
+  coverUrl: string | null;
 };
 
 export function listCardRuns(params: { search?: string } = {}) {

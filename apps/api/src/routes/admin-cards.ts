@@ -5,6 +5,7 @@ import { Prisma, prisma } from "@akosi/database";
 import { requireAdminSession } from "../auth/session.js";
 import { claimCardForUser, findOrCreateFanByEmail } from "../cards.js";
 import { deleteCardPermanently, NotFoundError, NotArchivedError } from "../catalog-lifecycle.js";
+import { createPresignedPlaybackUrl, MEDIA_BUCKET } from "../storage.js";
 
 // Phase 0.5: cards are manufactured manually (docs/11-mvp-phase0.md).
 // An admin provisions one by typing in its printed code (Card.uid)
@@ -82,6 +83,8 @@ const RunSummary = Type.Object({
   claimedCount: Type.Integer(),
   revokedCount: Type.Integer(),
   lastProvisionedAt: Type.String(),
+  // Track cover, falling back to the release cover (presigned, short-lived).
+  coverUrl: Type.Union([Type.String(), Type.Null()]),
 });
 
 const Stats = Type.Object({
@@ -433,13 +436,17 @@ export async function adminCardRoutes(app: FastifyInstance) {
           track: {
             select: {
               title: true,
-              release: { select: { id: true, title: true, artist: { select: { name: true } } } },
+              coverImageKey: true,
+              release: {
+                select: { id: true, title: true, coverImageKey: true, artist: { select: { name: true } } },
+              },
             },
           },
         },
       });
 
       const runs = new Map<string, Static<typeof RunSummary>>();
+      const coverKeys = new Map<string, string | null>();
       for (const card of cards) {
         if (!card.track || !card.trackId) continue;
         const key = `${card.trackId}\u0001${card.editionLabel ?? ""}`;
@@ -457,8 +464,10 @@ export async function adminCardRoutes(app: FastifyInstance) {
             claimedCount: 0,
             revokedCount: 0,
             lastProvisionedAt: card.provisionedAt.toISOString(),
+            coverUrl: null,
           };
           runs.set(key, run);
+          coverKeys.set(key, card.track.coverImageKey ?? card.track.release.coverImageKey);
         }
         run.count += 1;
         if (card.status === "CLAIMED") run.claimedCount += 1;
@@ -466,6 +475,13 @@ export async function adminCardRoutes(app: FastifyInstance) {
         const at = card.provisionedAt.toISOString();
         if (at > run.lastProvisionedAt) run.lastProvisionedAt = at;
       }
+
+      await Promise.all(
+        [...runs.entries()].map(async ([key, run]) => {
+          const coverKey = coverKeys.get(key);
+          run.coverUrl = coverKey ? await createPresignedPlaybackUrl({ bucket: MEDIA_BUCKET, key: coverKey }) : null;
+        }),
+      );
 
       return [...runs.values()].sort(
         (a, b) =>

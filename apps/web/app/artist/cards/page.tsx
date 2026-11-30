@@ -7,7 +7,7 @@ import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
 import { EmptyState } from "@/components/dash/empty-state";
 import { StatusStamp } from "@/components/dash/status-stamp";
-import { RunStub, Seal } from "@/components/kazari";
+import { RunTile, Seal } from "@/components/kazari";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -153,15 +153,12 @@ export default function ArtistCardsPage() {
                 <section
                   key={run.key}
                   aria-label={`${run.releaseTitle} — ${run.trackTitle}, ${run.editionLabel ?? "Standard edition"}`}
-                  className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr] lg:gap-8"
+                  className="grid grid-cols-[10rem_1fr] items-start gap-5 sm:grid-cols-[12rem_1fr] sm:gap-8"
                 >
-                  <div className="min-w-0">
-                    <p className="mb-1 truncate text-sm text-akosi-muted-fg">{run.releaseTitle}</p>
-                    <RunStub
-                      run={{ ...run, artistId: me.artistId, artistName: me.artistName }}
-                      flag={run.key === newestKey ? <StatusStamp tone="highlight">New</StatusStamp> : null}
-                    />
-                  </div>
+                  <RunTile
+                    run={{ ...run, artistId: me.artistId, artistName: me.artistName }}
+                    flag={run.key === newestKey ? <StatusStamp tone="highlight">New</StatusStamp> : null}
+                  />
                   <SerialLedger cards={run.cards} />
                 </section>
               ))}
