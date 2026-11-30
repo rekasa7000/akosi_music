@@ -25,7 +25,7 @@ export function AuthShell({
       {/* The wings — cards waiting just offstage. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <CardObject side="back" rotate={-12} className="absolute top-[8%] -left-16 hidden w-52 lg:block" />
-        <CardObject sweep="plum" rotate={9} className="absolute -right-14 bottom-[8%] hidden w-56 lg:block" />
+        <CardObject sweep="plum" art="/cards/sample-5.webp" rotate={9} className="absolute -right-14 bottom-[8%] hidden w-56 lg:block" />
         <CardObject side="back" rotate={14} className="absolute -top-24 right-[8%] hidden w-36 md:block" />
       </div>
 

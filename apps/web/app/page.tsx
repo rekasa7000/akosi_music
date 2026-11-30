@@ -32,9 +32,16 @@ const STEPS = [
   },
 ];
 
-// Original sample card fronts (generated for the site, not any real
-// release). An entry left null shows that card's foil placeholder.
-const SAMPLE_ART: (string | null)[] = [null, null, null, null, null];
+// Original sample card fronts — generated for the site in the style of
+// akosi's commissioned card art, tied to no real artist or release
+// (provenance in public/cards/*.json). Null shows the foil placeholder.
+const SAMPLE_ART: (string | null)[] = [
+  "/cards/sample-1.webp",
+  "/cards/sample-2.webp",
+  "/cards/sample-3.webp",
+  "/cards/sample-4.webp",
+  "/cards/sample-5.webp",
+];
 
 // The collection: card fronts stood up like the acrylic stands at a
 // merch table, slightly askew, two of them banded with their card type.
@@ -138,15 +145,15 @@ export default function HomePage() {
                   <figcaption className="absolute right-3 bottom-3 font-display text-lg font-bold tracking-tight text-[#241013] lowercase sm:right-4 sm:bottom-4 sm:text-xl">
                     tap. play. collect.
                   </figcaption>
-                  <div className="absolute -top-6 -right-1 sm:-top-8 sm:-right-6">
+                  <div className="absolute -top-6 right-2 sm:-top-8 sm:-right-6">
                     <Seal label="yours" detail="verified" size="md" className="sm:size-[4.5rem] sm:text-[13px]" />
                   </div>
                 </div>
                 {/* The card fan, under the print's corner. */}
                 <div aria-hidden="true" className="absolute -bottom-2 left-0 w-[34%] sm:-bottom-6">
                   <CardObject side="back" rotate={-16} className="absolute inset-0 -translate-x-4" />
-                  <CardObject sweep="plum" art={SAMPLE_ART[0]} rotate={-8} className="absolute inset-0 translate-x-3" />
-                  <CardObject sweep="ember" art={SAMPLE_ART[1]} rotate={2} className="relative translate-x-10">
+                  <CardObject sweep="plum" art={SAMPLE_ART[3]} rotate={-8} className="absolute inset-0 translate-x-3" />
+                  <CardObject sweep="ember" art={SAMPLE_ART[2]} rotate={2} className="relative translate-x-10">
                     <ObiBand
                       title="one release"
                       code="AK-MC-0001"
