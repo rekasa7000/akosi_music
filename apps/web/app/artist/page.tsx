@@ -6,7 +6,7 @@ import { DiscIcon, HeartIcon, PlayIcon, WalletCardsIcon } from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
-import { Crest, ReleaseSlip } from "@/components/kazari";
+import { Crest, ReleaseTile } from "@/components/kazari";
 import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { EmptyState } from "@/components/dash/empty-state";
@@ -178,17 +178,16 @@ export default function ArtistDashboardPage() {
               />
             )
           ) : (
-            // Your collection, printed as a matched suite of slips.
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-6 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
+            // Your collection: each release as its record, banded by its obi.
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
               {releases.map((release, idx) => (
-                <div key={release.id} className="akosi-rise relative min-w-0" style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}>
-                  <ReleaseSlip
+                <div key={release.id} className="akosi-rise min-w-0" style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}>
+                  <ReleaseTile
                     release={{ ...release, artistId: me.artistId, artistName: me.artistName }}
                     href={`/artist/releases/${release.id}`}
-                    tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
                     showArtist={false}
-                  />
-                  <div className="absolute top-1 left-1 z-20 rounded-full bg-akosi-surface">
+                    overlay={
+                  <div className="rounded-full bg-akosi-surface">
                     <LifecycleMenu
                       deletedAt={release.deletedAt}
                       itemLabel="release"
@@ -204,6 +203,8 @@ export default function ArtistDashboardPage() {
                       }}
                     />
                   </div>
+                    }
+                  />
                 </div>
               ))}
             </div>

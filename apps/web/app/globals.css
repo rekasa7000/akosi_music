@@ -339,6 +339,22 @@
       100% no-repeat;
 }
 
+/* Ticket stub: a landscape ticket with one notch punched top and
+   bottom where the stub tears off (var --akosi-stub from the right
+   edge). Two "everything but a circle" layers, intersected. */
+.akosi-stub {
+  --notch: var(--akosi-notch, 0.5rem);
+  --tear: calc(100% - var(--akosi-stub, 5.5rem));
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--tear) 0, transparent 98%, black 100%),
+    radial-gradient(circle var(--notch) at var(--tear) 100%, transparent 98%, black 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--notch) at var(--tear) 0, transparent 98%, black 100%),
+    radial-gradient(circle var(--notch) at var(--tear) 100%, transparent 98%, black 100%);
+  mask-composite: intersect;
+}
+
 /* Giant cropped background word in page headers — oversized condensed
    display type, clipped by the header's overflow-hidden. */
 .akosi-header-word {

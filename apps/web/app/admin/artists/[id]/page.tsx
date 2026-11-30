@@ -23,7 +23,7 @@ import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
 import { TrackPlayer } from "@/components/admin/track-player";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { StatusStamp, type StampTone } from "@/components/dash/status-stamp";
-import { Crest, ReleaseSlip, catalogCode } from "@/components/kazari";
+import { Crest, ReleaseTile, catalogCode } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 function StatChip({
@@ -363,9 +363,9 @@ export default function ArtistDetailPage() {
                 releases
               </h2>
               {/* The suite: every release in this artist's one print style. */}
-              <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(7rem,9rem))] gap-x-6 gap-y-8">
-                {artist.releases.map((release, i) => (
-                  <ReleaseSlip
+              <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
+                {artist.releases.map((release) => (
+                  <ReleaseTile
                     key={release.id}
                     release={{
                       ...release,
@@ -374,7 +374,6 @@ export default function ArtistDetailPage() {
                       trackCount: release.tracks.length,
                     }}
                     href={`/admin/releases/${release.id}`}
-                    tilt={[-1.5, 1, -0.5, 1.5][i % 4]}
                     showArtist={false}
                   />
                 ))}

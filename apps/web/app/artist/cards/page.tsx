@@ -7,7 +7,7 @@ import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
 import { EmptyState } from "@/components/dash/empty-state";
 import { StatusStamp } from "@/components/dash/status-stamp";
-import { RunSlip, Seal } from "@/components/kazari";
+import { RunStub, Seal } from "@/components/kazari";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -149,28 +149,20 @@ export default function ArtistCardsPage() {
             />
           ) : (
             <div className="space-y-12">
-              {runs.map((run, i) => (
+              {runs.map((run) => (
                 <section
                   key={run.key}
-                  aria-label={`${run.trackTitle}, ${run.editionLabel ?? "Standard edition"}`}
-                  className="grid grid-cols-1 gap-6 sm:grid-cols-[9rem_1fr] sm:gap-8"
+                  aria-label={`${run.releaseTitle} — ${run.trackTitle}, ${run.editionLabel ?? "Standard edition"}`}
+                  className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr] lg:gap-8"
                 >
-                  <div className="mx-auto w-36 sm:mx-0 sm:w-auto">
-                    <RunSlip
+                  <div className="min-w-0">
+                    <p className="mb-1 truncate text-sm text-akosi-muted-fg">{run.releaseTitle}</p>
+                    <RunStub
                       run={{ ...run, artistId: me.artistId, artistName: me.artistName }}
-                      tilt={i % 2 === 0 ? -1.5 : 1}
                       flag={run.key === newestKey ? <StatusStamp tone="highlight">New</StatusStamp> : null}
                     />
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="font-display text-lg font-bold tracking-tight">
-                      {run.releaseTitle} — {run.trackTitle}
-                    </h2>
-                    <p className="mt-0.5 mb-4 text-sm text-akosi-muted-fg">
-                      {run.editionLabel ?? "Standard edition"} · {plural(run.count, "card")}
-                    </p>
-                    <SerialLedger cards={run.cards} />
-                  </div>
+                  <SerialLedger cards={run.cards} />
                 </section>
               ))}
 

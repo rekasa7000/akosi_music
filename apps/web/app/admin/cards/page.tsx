@@ -41,7 +41,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Crest, INK, RunMeter, RunSlip, Seal, suiteFor } from "@/components/kazari";
+import { Crest, INK, RunMeter, RunStub, Seal, suiteFor } from "@/components/kazari";
 import { SWEEPS } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
@@ -326,11 +326,9 @@ function RunsBoard({ runs, onOpen }: { runs: api.CardRun[]; onOpen: (run: api.Ca
         <h2 id="latest-pressings" className="mb-5 font-display text-xl font-bold tracking-tight lowercase">
           latest pressings
         </h2>
-        <div className="-mx-4 flex snap-x snap-mandatory gap-8 overflow-x-auto px-4 pt-2 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-          {latest.map((run, i) => (
-            <div key={runKey(run)} className="w-32 shrink-0 snap-start sm:w-auto">
-              <RunSlip run={run} tilt={[-1.5, 1, 0, 1.5, -1, 0.5][i]} onClick={() => onOpen(run)} />
-            </div>
+        <div className="grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+          {latest.map((run) => (
+            <RunStub key={runKey(run)} run={run} onClick={() => onOpen(run)} />
           ))}
         </div>
       </section>

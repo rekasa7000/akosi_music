@@ -43,6 +43,12 @@ export function ObiBand({
 }) {
   const ink = INK[tone];
   const s = SIZES[size];
+  const compact = size === "sm";
+  const codeEl = (
+    <span className={cn("shrink-0 font-mono leading-none tracking-wider opacity-90", s.code, !title && "ml-auto")}>
+      {code}
+    </span>
+  );
 
   return (
     <div
@@ -57,6 +63,8 @@ export function ObiBand({
       <div className={cn("flex min-w-0 items-center gap-2.5", s.pad)}>
         {lead ? <span className="shrink-0">{lead}</span> : null}
         <div className="min-w-0 flex-1">
+          {/* Narrow bands (sm) give the title the whole first line and
+              print the code at the end of the status line instead. */}
           <div className="flex min-w-0 items-baseline justify-between gap-2">
             {title ? (
               <Title
@@ -68,26 +76,26 @@ export function ObiBand({
                 {title}
               </Title>
             ) : null}
-            <span
-              className={cn(
-                "shrink-0 font-mono leading-none tracking-wider opacity-90",
-                s.code,
-                !title && "ml-auto",
-              )}
-            >
-              {code}
-            </span>
+            {!compact || !title ? codeEl : null}
           </div>
           {status ? (
-            <p
+            <div
               className={cn(
-                "mt-1 truncate border-t border-dashed pt-1 font-display leading-none font-semibold tracking-[0.18em] uppercase",
+                "mt-1 flex min-w-0 items-baseline justify-between gap-2 border-t border-dashed pt-1",
                 ink.rule,
-                s.status,
               )}
             >
-              {status}
-            </p>
+              <p
+                className={cn(
+                  "min-w-0 truncate font-display leading-none font-semibold uppercase",
+                  compact ? "tracking-[0.08em]" : "tracking-[0.18em]",
+                  s.status,
+                )}
+              >
+                {status}
+              </p>
+              {compact && title ? codeEl : null}
+            </div>
           ) : null}
         </div>
       </div>

@@ -11,7 +11,7 @@ import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { EmptyState } from "@/components/dash/empty-state";
-import { Crest, ReleaseSlip } from "@/components/kazari";
+import { Crest, ReleaseTile } from "@/components/kazari";
 import { NewArtistDialog } from "@/components/admin/catalog/new-artist-dialog";
 import { NewReleaseDialog } from "@/components/admin/catalog/new-release-dialog";
 import { cn } from "@/lib/utils";
@@ -176,17 +176,16 @@ export default function AdminDashboardPage() {
                   cta={artists ? <NewReleaseDialog artists={artists} onCreated={goToNewRelease} /> : undefined}
                 />
               ) : (
-                // The collection strip: the latest releases printed as
-                // slips, each in its artist's suite — a swipeable row on
-                // phones, one even row from tablet up.
-                <div className="-mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 pt-1 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-6 xl:grid-cols-5 2xl:grid-cols-6">
+                // The collection strip: the latest releases as records, cover
+                // art banded by its obi — a swipeable row on phones, one even
+                // row from tablet up.
+                <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4 2xl:grid-cols-6">
                   {releases.slice(0, 6).map((release, idx) => (
-                    <ReleaseSlip
+                    <ReleaseTile
                       key={release.id}
                       release={release}
                       href={`/admin/releases/${release.id}`}
-                      tilt={[-1.5, 1, 0, 1.5, -1, 0.5][idx % 6]}
-                      className={cn("akosi-rise w-28 shrink-0 snap-start sm:w-auto", idx === 5 && "xl:hidden 2xl:block")}
+                      className={cn("akosi-rise w-40 shrink-0 snap-start sm:w-auto", idx >= 4 && "lg:hidden 2xl:block")}
                     />
                   ))}
                 </div>
