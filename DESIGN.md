@@ -109,7 +109,7 @@ Japanese collecting ephemera, used as **forms only**:
 | Form | Source | In akosi | Component |
 |---|---|---|---|
 | **Seal** (hanko) | Vermilion authentication stamp | Proof of ownership. Squared, double-ruled block in flat `--akosi-accent` with white ink; `sm` inline (flat in rows), `md` on a slip's corner, `lg` for ceremony. Stamped only on a card with an owner (`CLAIMED`, admin-recorded or fan-claimed), on verified playback ("yours · verified"), and on fan-ledger rows ("owner") | [`Seal`](apps/web/components/kazari/seal.tsx) |
-| **Slip** (senjafuda) | 3:1 tall printed exchange slip | `aspect-[1/3]` tile: foil sweep (or flat paper), notches both sides, the artist's crest at the head, a vertical flat band carrying the title and code, and the seal corner stamped across the edge. Label printed underneath. `ReleaseSlip` (track count in the corner) and `CardSlip` (seal / unclaimed / revoked in the corner) | [`Slip`](apps/web/components/kazari/slip.tsx), [`ReleaseSlip`](apps/web/components/kazari/release-slip.tsx), [`CardSlip`](apps/web/components/kazari/card-slip.tsx) |
+| **Slip** (senjafuda) | 3:1 tall printed exchange slip | `aspect-[1/3]` tile: foil sweep (or flat paper), notches both sides, the artist's crest at the head, a vertical flat band carrying the title and code, and the seal corner stamped across the edge. Label printed underneath. `stack` piles 1–3 offset slips behind it. `ReleaseSlip` (track count in the corner) and `RunSlip`. **A run, not a card, is the unit:** a pressing is ~100 cards per track, so cards are never tiled one slip each. `RunSlip` prints one run (track + edition) with its pile depth scaled to the run size, the corner seal reading "claimed/total", and a flat `RunMeter` (claimed / open / revoked) beneath | [`Slip`](apps/web/components/kazari/slip.tsx), [`ReleaseSlip`](apps/web/components/kazari/release-slip.tsx), [`RunSlip`](apps/web/components/kazari/run-slip.tsx) |
 | **Band** (obi) | Paper strip across a record carrying title, catalog no. | Flat `accent` or `fg` band laid *across* the art (cover or FoilCard), 2px printed rules top and bottom: title (display, lowercase), catalog code (mono), and a status line under a dashed rule ("tap to unlock", "sealed", artist · N tracks). Optional crest at its leading edge. `lg` scales with its container (`cqw`) and holds at 320px | [`ObiBand`](apps/web/components/kazari/obi-band.tsx) |
 | **Suite** (hanafuda) | Matched sets of flat-color cards | `suiteFor(artistId)` deterministically picks one of six sweep × band-ink × stamp-tilt styles, so every slip, band and crest from one artist reads as a set across admin, artist and fan surfaces | [`suite.ts`](apps/web/components/kazari/suite.ts) |
 | **Crest** (mon) | Compact circular family mark | Flat ink disc in the suite's tone, inner hairline ring, display-type monogram (two letters ≥40px, one letter below; the ring drops under 24px). On artist rows, detail headers, slip heads, the obi's lead, and as the fallback for a missing artist photo | [`Crest`](apps/web/components/kazari/crest.tsx) |
@@ -118,7 +118,14 @@ Japanese collecting ephemera, used as **forms only**:
 characters of the release id. It is derived from the real row, never
 invented, and is the same on every surface. Card slips print the card's own
 code instead (the `uid` for admins, the public `Nº serial` for artists, who
-never see unlock codes).
+never see unlock codes) — in the ledgers, never as slips.
+
+**Scale rule for collections:** slips are hare ornament, so they are kept to
+a bounded set — the six latest pressings on `/admin/cards`, an artist's own
+runs on `/artist/cards`, the recent-releases strip on the overviews. Anything
+that grows with the catalog (all runs, all cards, all serials) is a flat ke
+table: runs grouped under artist crests with a suite-colored sliver, and the
+card ledger paginated per group.
 
 Rules: every form must carry information (title, status, ownership). No
 Japanese script, no sunburst rays, torii, or kimono imagery.
