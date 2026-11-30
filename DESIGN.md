@@ -97,7 +97,7 @@ bands, panels) is flat color with hard edges.
   absolutely positioned. Hare only.
 - **Foil grain** (`.akosi-foil-grain`): a brushed metallic tooth
   (`/textures/foil-grain.webp`, 256px, overlay at 55%) laid over the sweep
-  on foil surfaces only — FoilCard, HeroStatTile, swept slips — so the
+  on foil surfaces only — card placeholders (CardObject), HeroStatTile, record tiles — so the
   gradient reads as stamped foil.
 - **Seal ink** (`.akosi-ink`): an alpha mask of a hand-pressed seal
   impression (`/textures/seal-ink.png`, stretched to the element). It masks
@@ -111,7 +111,7 @@ bands, panels) is flat color with hard edges.
   outside `public/`. All three are greyscale, so they add no hue.
 - **Depth = paper stacking**: hard offset shadows `6px 6px 0` / `8px 8px 0` in
   `--akosi-plum-shadow` (`.akosi-stack` / `.akosi-stack-lg`) on hero tiles,
-  FoilCards, the auth ticket and the how-it-works ticket; slips get a notched
+  cards (CardObject), the auth ticket and the how-it-works ticket; slips get a notched
   plum copy lifted behind them. Hover lifts use the same hard offset. Not
   blurred halos, not glass.
 - **Tilt**: −2° to 3° on card art, stamps, step panels. Never on data or inputs.
@@ -125,10 +125,9 @@ Japanese collecting ephemera, used as **forms only**:
 | Form | Source | In akosi | Component |
 |---|---|---|---|
 | **Seal** (hanko) | Vermilion authentication stamp | Proof of ownership. Squared, double-ruled block in flat `--akosi-accent` with white ink; `sm` inline (flat in rows), `md` on a slip's corner, `lg` for ceremony. Stamped only on a card with an owner (`CLAIMED`, admin-recorded or fan-claimed), on verified playback ("yours · verified"), and on fan-ledger rows ("owner") | [`Seal`](apps/web/components/kazari/seal.tsx) |
-| **Slip** (senjafuda) | 3:1 tall printed exchange slip | `aspect-[1/3]` tile with notches, a vertical band carrying title and code, the crest at the head and a seal corner. **Landing only** (the card-type fan and collage): at dashboard density it was too tall and its sideways titles too slow to read, so collections use the two compact forms below | [`Slip`](apps/web/components/kazari/slip.tsx) |
 | **Record** (cover tile) | A record in a crate | `ReleaseTile` (on the shared `RecordTile`): the cover fills a square; the artist's crest sits top-left; two flat printed chips run along the bottom edge in the artist's ink (seal red + white, or paper + ink) — the catalog code (mono) and the track count as a big boxed numeral ("04"). Title, then artist · tracks, read underneath, off the art. A release with no cover (or a dead URL) gets a **typographic cover**: the artist's sweep with foil grain and a dark scrim, the title set large in lowercase display type. Used for every release collection (overview, an artist's releases) | [`ReleaseTile`](apps/web/components/kazari/release-tile.tsx) |
 | **Run tile** | A pressing in the crate | `RunTile`: the same record tile for one run (track + edition, ~100 cards) — the release's cover (track cover first) or a typographic cover of the track, the edition printed bottom-left, the run size as the boxed numeral ("×100"), and a seal stamped top-right ("12 claimed") once any card has an owner; the ownership bar (`RunMeter`) reads underneath. Latest pressings on `/admin/cards`; each run beside its serial ledger on `/artist/cards` | [`RunTile`](apps/web/components/kazari/run-tile.tsx), [`RecordTile`](apps/web/components/kazari/record-tile.tsx), [`RunMeter`](apps/web/components/kazari/run-meter.tsx) |
-| **Band** (obi) | Paper strip across a record carrying title, catalog no. | Flat `accent` or `fg` band laid *across* the art (cover or FoilCard), 2px printed rules top and bottom: title (display, lowercase), catalog code (mono), and a status line under a dashed rule ("tap to unlock", "sealed", artist · N tracks). Optional crest at its leading edge. `lg` scales with its container (`cqw`) and holds at 320px | [`ObiBand`](apps/web/components/kazari/obi-band.tsx) |
+| **Band** (obi) | Paper strip across a record carrying title, catalog no. | Flat `accent` or `fg` band laid *across* the art (cover or CardObject), 2px printed rules top and bottom: title (display, lowercase), catalog code (mono), and a status line under a dashed rule ("tap to unlock", "sealed", artist · N tracks). Optional crest at its leading edge. `lg` scales with its container (`cqw`) and holds at 320px | [`ObiBand`](apps/web/components/kazari/obi-band.tsx) |
 | **Suite** (hanafuda) | Matched sets of flat-color cards | `suiteFor(artistId)` deterministically picks one of six sweep × band-ink × stamp-tilt styles, so every slip, band and crest from one artist reads as a set across admin, artist and fan surfaces | [`suite.ts`](apps/web/components/kazari/suite.ts) |
 | **Crest** (mon) | Compact circular family mark | Flat ink disc in the suite's tone, inner hairline ring, display-type monogram (two letters ≥40px, one letter below; the ring drops under 24px). On artist rows, detail headers, slip heads, the obi's lead, and as the fallback for a missing artist photo | [`Crest`](apps/web/components/kazari/crest.tsx) |
 
@@ -169,11 +168,22 @@ under `prefers-reduced-motion`.
 
 - **Buttons**: capsule. Primary is `bg-akosi-accent` → `hover:bg-akosi-accent-2`.
   Outline and ghost variants fall back to shadcn tokens for secondary chrome.
-- **`FoilCard`**: the recurring motif. Sweep, embossed chip, NFC glyph,
-  wordmark stamped in the corner, hard plum offset. It stands in for the
-  physical product instead of stock art; children print on top (an obi
-  across it, a seal over its edge). Sweeps come from
-  [lib/foil-sweeps.ts](apps/web/lib/foil-sweeps.ts) (`SWEEPS`).
+- **`CardObject`**: the physical card as it really is — portrait 54×86 mm
+  with rounded corners. `side="front"` is full-bleed release artwork (`art`),
+  falling back to the foil sweep + foil grain; `side="back"` is white with the
+  black akosi music wordmark, fixed across themes like the printed card.
+  Children print on top (an obi, a seal over the edge). The sealed card on
+  `/p/[id]` shows its back; landing, empty states and the auth wings use it.
+  Landing card fronts must be original sample art, never real release art.
+- **Hero photo**: `/photos/hand-card.webp` — a real photo of the card held
+  at a phone, cropped to the hand, card and phone (no face, no third-party
+  band marks; shirt lettering blurred). Shown as a white-bordered print with
+  "tap. play. collect." (from the brand's own collateral) and the seal.
+  Source: `design-assets/photos/hand-card-source.png`.
+- **`StepSlabs`** (`.akosi-slab`): the stepped, angle-topped panels from the
+  brand's printed collateral, in the ember ramp fading to the page, fixed
+  behind the dashboard's scrolling content (16% light / 24% dark). Data
+  panels are opaque over it; never behind bare text.
 - **`PageHeader`**: the hare frame for every dashboard page. Stage light,
   giant outlined word, grain, lowercase display title (may be composed, like
   the artist greeting), optional `lead` (a crest). The portal label is printed
