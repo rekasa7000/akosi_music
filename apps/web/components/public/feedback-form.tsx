@@ -14,7 +14,7 @@ function StarRating({ value, onChange }: { value: number | null; onChange: (valu
   const shown = hovered ?? value ?? 0;
 
   return (
-    <div className="flex gap-1" onMouseLeave={() => setHovered(null)}>
+    <div className="-ml-2 flex" onMouseLeave={() => setHovered(null)}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -22,7 +22,8 @@ function StarRating({ value, onChange }: { value: number | null; onChange: (valu
           aria-label={`${n} star${n === 1 ? "" : "s"}`}
           onMouseEnter={() => setHovered(n)}
           onClick={() => onChange(n)}
-          className="p-0.5"
+          aria-pressed={value === n}
+          className="flex size-11 items-center justify-center rounded-md"
         >
           <StarIcon
             className={cn("size-7 transition-colors", n <= shown ? "text-akosi-accent-2" : "text-akosi-fg/20")}
@@ -94,7 +95,7 @@ export function FeedbackForm({
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-semibold text-akosi-fg">{title}</h1>
+      <h1 className="font-display text-3xl leading-[0.95] font-bold tracking-tight text-akosi-fg lowercase">{title}</h1>
       <p className="mt-1.5 text-sm text-akosi-muted-fg">{description}</p>
 
       <form className="mt-8 flex flex-col gap-5" onSubmit={handleSubmit}>
@@ -130,12 +131,16 @@ export function FeedbackForm({
           />
         </div>
 
-        {error ? <p className="text-sm text-akosi-accent-2">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-akosi-accent-2">
+            {error}
+          </p>
+        ) : null}
 
         <Button
           type="submit"
           disabled={busy}
-          className="bg-akosi-accent! text-white! hover:bg-akosi-accent-2! disabled:opacity-60"
+          className="h-11 bg-akosi-accent! text-white! hover:bg-akosi-accent-2! disabled:opacity-60"
         >
           {busy ? "Sending…" : "Send"}
         </Button>
