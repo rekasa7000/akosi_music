@@ -1,85 +1,188 @@
 # Design
 
-Branding extracted from `apps/web` (landing page, feedback/report forms, shared
-components). Source of truth lives in [apps/web/app/globals.css](apps/web/app/globals.css),
-[apps/web/app/layout.tsx](apps/web/app/layout.tsx), and the `akosi-*` components under
-[apps/web/components/](apps/web/components/).
+The shipped design system of `apps/web`. The *why* behind it lives in
+[DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md): kazari (ornament for the
+occasion), the hare/ke split, and the paper ephemera of collecting.
+
+Source of truth: [apps/web/app/globals.css](apps/web/app/globals.css),
+[apps/web/app/layout.tsx](apps/web/app/layout.tsx), and the components under
+[apps/web/components/](apps/web/components/). The kazari forms live in
+[apps/web/components/kazari/](apps/web/components/kazari/). Everything below
+ships today.
 
 ## Name & voice
 
 - Wordmark: **akosi music**, always lowercase, with a `♪` between the two words
   in the accent color ([wordmark.tsx](apps/web/components/admin/wordmark.tsx)).
-- Tone: short, plain-spoken sentences. No marketing fluff — "No app, no
-  account, nothing to set up." Second person, present tense.
+- *akosi* is Filipino (*ako si*, "I am"). The Japanese influence is grammar,
+  not costume: **no Japanese script in the UI.**
+- Tone: short, plain-spoken sentences. No marketing fluff ("No app, no
+  account, nothing to set up."). Second person, present tense.
 - Recurring phrase: **"Tap to unlock"** (marquee ticker on the landing page).
 
-## Color
+## Surfaces: hare and ke
 
-Role-based custom properties so the same names flip meaning between light and
-dark mode, rather than a fixed dark-only palette. Accent hues stay fixed
-across modes; only background/surface/text roles swap.
+Every screen region is one or the other. This decides how much ornament it gets.
+
+| | Hare (festive): full ornament | Ke (everyday): calm |
+|---|---|---|
+| Where | Landing, tap/unlock reveal, now-playing hero, `PageHeader`, `HeroStatTile`, card previews, `EmptyState`, activity marquee | Tables, forms, upload dialogs, settings, `TrendChart`, auth inputs |
+| Allowed | Grain, giant outlined word, stage light, foil sweeps + shine, tilt, plum offset shadow, ticket notches, tilted stamps | Brand colors, 2px `akosi-fg/15` borders, flat (un-tilted) stamps, accent primary button |
+| Never | — | Grain or gradient behind text, rotation, shine, decorative layers |
+
+## Color (retained, do not add hues)
+
+Role-based custom properties that flip between light and dark mode. Accent hues
+stay fixed; only background/surface/text roles swap. Components reference role
+names (`bg-akosi-bg`, `text-akosi-fg`), never raw hex.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--akosi-bg` | `#f6ece6` | `#170b0d` | Page background |
-| `--akosi-surface` | `#fffaf7` | `#3d1220` | Raised/alternate section background |
-| `--akosi-fg` | `#241013` | `#f6ece6` | Primary text |
+| `--akosi-bg` | `#f6ece6` | `#170b0d` | Page background (paper) |
+| `--akosi-surface` | `#fffaf7` | `#3d1220` | Raised/alternate panels |
+| `--akosi-fg` | `#241013` | `#f6ece6` | Primary text (ink) |
 | `--akosi-muted-fg` | `#8a7570` | `#a8918c` | Secondary text |
-| `--akosi-accent` | `#a83333` | `#b33b3b` | Primary action (buttons) |
-| `--akosi-accent-2` | `#c85f2e` | `#e8774a` | Highlight / hover / emphasis text |
+| `--akosi-accent` | `#a83333` | `#b33b3b` | Primary action; **the seal red** |
+| `--akosi-accent-2` | `#c85f2e` | `#e8774a` | Hover, emphasis, second headline line, eyebrows |
+| `--akosi-highlight` | `#3fd4c4` | `#3fd4c4` | **The one pop**: ≤5% of a view. New/live badges, the single most important number, `::selection` |
+| `--akosi-highlight-ink` | `#0e7c72` | `#3fd4c4` | Readable teal for focus rings and outlined text (teal on cream fails contrast) |
+| `--akosi-chart-1` | `#a83333` | `#d8603b` | Chart series (dark mode steps up the ember ramp to clear the 3:1 mark floor) |
+| `--akosi-plum-shadow` | `rgba(61,15,31,.55)` | `rgba(16,4,8,.85)` | Hard offset shadow tint |
 
-Palette family: warm, ember/plum reds and oranges on a cream (light) or
-near-black burgundy (dark) base — a "stage light" mood, not a neutral SaaS
-gray scale. Fixed, saturated hex values are used for the physical-card art
-([foil-card.tsx](apps/web/components/landing/foil-card.tsx)) regardless of
-theme, since a printed card's ink doesn't change with the room lighting:
+Text on `--akosi-highlight` is always `#241013`.
 
-- `ember` sweep: `#7a1f1a → #c23b2e → #ff8a3d → #ffd8a8`
-- `plum` sweep: `#3d0f1f → #5c1a2e → #c23b2e → #ff8a3d`
-- `flare` sweep: `#c23b2e → #ff8a3d → #ffd8a8 → #fff4e4`
+**Foil sweeps** are fixed across themes, because a printed card's foil doesn't
+change with room lighting ([foil-card.tsx](apps/web/components/landing/foil-card.tsx)):
+
+- `ember`: `#7a1f1a → #c23b2e → #ff8a3d → #ffd8a8`
+- `plum`: `#3d0f1f → #5c1a2e → #c23b2e → #ff8a3d`
+- `flare`: `#c23b2e → #ff8a3d → #ffd8a8 → #fff4e4`
+
+**Ink vs. foil:** gradients (the sweeps) belong only to foil surfaces, meaning
+the card and the hero tiles that stand in for it. Everything printed (stamps,
+bands, panels) is flat color with hard edges.
 
 ## Typography
 
-- **Sans (`--font-sans`)**: Inter — body copy, UI text.
-- **Display (`--font-display`)**: Space Grotesk — headings, the wordmark,
-  numerals, anything that needs presence. Set `font-display`, tight tracking,
-  often `lowercase`.
-- **Mono (`--font-mono`)**: Geist Mono — reserved, not used on marketing pages.
-- Headline style: large, tight `leading-[0.95]`, `font-semibold`, with the
-  second line of a two-line headline set in `--akosi-accent-2`.
+- **Display (`--font-display`)**: Space Grotesk. Headings, the wordmark,
+  numerals, stamps, eyebrows. Usually `lowercase` for headlines and `uppercase`
+  with wide tracking (`0.18–0.2em`) for eyebrows and stamps.
+- **Sans (`--font-sans`)**: Inter. Body copy and UI text.
+- **Mono (`--font-mono`)**: Geist Mono. Card serials and catalog codes only.
+- Headline: tight `leading-[0.95]`, bold, fluid size (`clamp(2.25rem,7vw,3.5rem)`
+  in `PageHeader`). In a two-line headline, set the second line in `accent-2`.
+- Giant header word (`.akosi-header-word`): the page name again at
+  `clamp(5rem,22vw,13rem)`, outlined only (1.5px stroke at 14% `fg`), cropped
+  off the header's bottom-right edge.
+- Figures: `tabular-nums`.
 
-## Shape & texture
+## Shape, texture & depth
 
-- Pill buttons: `rounded-4xl` (very round, capsule-shaped).
-- Cards/panels: large radii (`rounded-xl` and up), thick 2px borders using
-  `border-akosi-fg/15` rather than a neutral gray border token.
-- Dashed borders mark "handmade"/collectible moments (step cards, the
-  "HAND ISSUED" badge, footer divider) — a deliberate counterpoint to the
-  otherwise solid, confident shapes.
-- Slight rotation on card art and step panels (`rotate(-2deg)` etc.) for a
-  tactile, scattered/collaged feel rather than a rigid grid — collectible
-  physical cards, not uniform UI tiles.
-- One ambient animated moment per page, not scattered motion: the admin
-  login's slow-drifting radial-gradient "stage light," and the landing
-  page's looping marquee strip. Both respect `prefers-reduced-motion`.
-- Oversized, near-invisible numerals (`text-[7rem]`, `text-akosi-fg/5`) used
-  as background decoration behind step/feature cards.
+- **Capsules**: buttons and pills use `rounded-full` / `rounded-4xl`.
+- **Panels**: `rounded-xl` to `rounded-3xl`, 2px borders at `border-akosi-fg/15`.
+- **Stamps**: `rounded-md` (squarer), 2px border, display type uppercase,
+  `-rotate-2` on hare surfaces and flat in table rows ([status-stamp.tsx](apps/web/components/dash/status-stamp.tsx)).
+  Tones: `accent` (solid seal: CLAIMED/READY), `accent-2` (dashed: pending
+  states), `muted` (revoked/failed), `highlight` (live/new; counts toward the
+  one-teal budget).
+- **Dashed borders** mark the handmade/collectible: step cards, "HAND ISSUED",
+  pending stamps, the footer divider.
+- **Ticket notches** (`.akosi-ticket`): one punched notch per side on card
+  previews, slips, and the auth ticket, mask-based so they work over any
+  sweep. Size via `--akosi-notch` (default `0.625rem`); a shadow layer behind
+  a notched element punches a wider notch so the shadow never shows through.
+- **Grain** (`.akosi-grain`): SVG turbulence at 7% (12% dark), overlay blend,
+  `aria-hidden`. Hare only.
+- **Depth = paper stacking**: hard offset shadows `6px 6px 0` / `8px 8px 0` in
+  `--akosi-plum-shadow` (`.akosi-stack` / `.akosi-stack-lg`) on hero tiles,
+  FoilCards, the auth ticket and the how-it-works ticket; slips get a notched
+  plum copy lifted behind them. Hover lifts use the same hard offset. Not
+  blurred halos, not glass.
+- **Tilt**: −2° to 3° on card art, stamps, step panels. Never on data or inputs.
+- **Oversized ghost numerals / icons**: `text-[7rem] text-akosi-fg/5` behind
+  step cards; `size-24 text-white/10` icons in hero tiles.
+
+## Kazari vocabulary
+
+Japanese collecting ephemera, used as **forms only**:
+
+| Form | Source | In akosi | Component |
+|---|---|---|---|
+| **Seal** (hanko) | Vermilion authentication stamp | Proof of ownership. Squared, double-ruled block in flat `--akosi-accent` with white ink; `sm` inline (flat in rows), `md` on a slip's corner, `lg` for ceremony. Stamped only on a card with an owner (`CLAIMED`, admin-recorded or fan-claimed), on verified playback ("yours · verified"), and on fan-ledger rows ("owner") | [`Seal`](apps/web/components/kazari/seal.tsx) |
+| **Slip** (senjafuda) | 3:1 tall printed exchange slip | `aspect-[1/3]` tile: foil sweep (or flat paper), notches both sides, the artist's crest at the head, a vertical flat band carrying the title and code, and the seal corner stamped across the edge. Label printed underneath. `ReleaseSlip` (track count in the corner) and `CardSlip` (seal / unclaimed / revoked in the corner) | [`Slip`](apps/web/components/kazari/slip.tsx), [`ReleaseSlip`](apps/web/components/kazari/release-slip.tsx), [`CardSlip`](apps/web/components/kazari/card-slip.tsx) |
+| **Band** (obi) | Paper strip across a record carrying title, catalog no. | Flat `accent` or `fg` band laid *across* the art (cover or FoilCard), 2px printed rules top and bottom: title (display, lowercase), catalog code (mono), and a status line under a dashed rule ("tap to unlock", "sealed", artist · N tracks). Optional crest at its leading edge. `lg` scales with its container (`cqw`) and holds at 320px | [`ObiBand`](apps/web/components/kazari/obi-band.tsx) |
+| **Suite** (hanafuda) | Matched sets of flat-color cards | `suiteFor(artistId)` deterministically picks one of six sweep × band-ink × stamp-tilt styles, so every slip, band and crest from one artist reads as a set across admin, artist and fan surfaces | [`suite.ts`](apps/web/components/kazari/suite.ts) |
+| **Crest** (mon) | Compact circular family mark | Flat ink disc in the suite's tone, inner hairline ring, display-type monogram (two letters ≥40px, one letter below; the ring drops under 24px). On artist rows, detail headers, slip heads, the obi's lead, and as the fallback for a missing artist photo | [`Crest`](apps/web/components/kazari/crest.tsx) |
+
+**Catalog code**: `catalogCode(releaseId)` prints `AK-` plus the last six
+characters of the release id. It is derived from the real row, never
+invented, and is the same on every surface. Card slips print the card's own
+code instead (the `uid` for admins, the public `Nº serial` for artists, who
+never see unlock codes).
+
+Rules: every form must carry information (title, status, ownership). No
+Japanese script, no sunburst rays, torii, or kimono imagery.
+
+## Motion
+
+One ambient moment per page, plus small entrance and interaction beats. All are disabled
+under `prefers-reduced-motion`.
+
+- `.akosi-stage-light`: 24s radial-gradient drift (headers, auth shell). A
+  page that runs an activity marquee holds its header light still
+  (`PageHeader still`).
+- `.akosi-marquee`: 26s linear ticker (landing, dashboard activity).
+- `.akosi-reveal`: 0.6s slide-up of the sealed card on `/p/[id]`.
+- `.akosi-stamp-in`: 0.5s seal stamp-down (animates `scale`, so the seal's
+  resting `rotate` is kept) — the beat of the unlock ceremony, once per
+  redeem.
+- `.akosi-foil-shine`: light band sweeps across foil on hover/focus (0.9s).
+- `.akosi-rise`: 0.5s staggered load-in; children set their own delay.
 
 ## Components
 
-- Buttons: capsule-shaped, primary action uses `bg-akosi-accent` with
-  `hover:bg-akosi-accent-2`; outline/ghost variants fall back to neutral
-  shadcn tokens for secondary chrome (nav, theme toggle).
-- Forms (shadcn-based) stay neutral/minimal — the brand palette is reserved
-  for primary actions, links, and the star rating, not every input.
-- The `FoilCard` component is the one recurring illustrative motif: a
-  gradient "sweep," an embossed chip, an NFC glyph, and the wordmark
-  stamped in the corner — standing in for the physical product itself
-  instead of generic stock art or abstract gradients.
+- **Buttons**: capsule. Primary is `bg-akosi-accent` → `hover:bg-akosi-accent-2`.
+  Outline and ghost variants fall back to shadcn tokens for secondary chrome.
+- **`FoilCard`**: the recurring motif. Sweep, embossed chip, NFC glyph,
+  wordmark stamped in the corner, hard plum offset. It stands in for the
+  physical product instead of stock art; children print on top (an obi
+  across it, a seal over its edge). Sweeps come from
+  [lib/foil-sweeps.ts](apps/web/lib/foil-sweeps.ts) (`SWEEPS`).
+- **`PageHeader`**: the hare frame for every dashboard page. Stage light,
+  giant outlined word, grain, lowercase display title (may be composed, like
+  the artist greeting), optional `lead` (a crest). The portal label is printed
+  on a flat seal-red stub across the top edge (not a kicker above the title),
+  with the page's live counts (`meta`) on its right.
+- **`AuthShell`**: the backstage door. Stage light, crisp wing cards, and the
+  form printed on a notched ticket with a seal-red stub naming the door, torn
+  along a dashed perforation. Inputs stay ke.
+- **`PublicFormShell`**: `/feedback` and `/report`. One hare strip (grain,
+  outlined word, a stamp in the inbox tone for that type, `re: AK-…` when the
+  fan came from a track) over a calm form.
+- **`HeroStatTile`**: foil-swept tile with dark scrim, shine, ghost icon,
+  display numeral, optional tilted teal delta badge, plum offset shadow.
+- **`StatusStamp`**, **`EmptyState`**, **`ActivityMarquee`**, **`TrendChart`**
+  (ke: flat, uses `--akosi-chart-1`).
+- **Forms** (shadcn): ke surfaces. Neutral inputs. The brand appears in the
+  primary action, links, focus ring (`highlight-ink`), and the star rating.
+
+## Accessibility
+
+- Focus: `2px solid var(--akosi-highlight-ink)`, offset 2px, globally.
+- Teal fill only with `#241013` text. Teal *text* uses `-ink`.
+- Decorative layers (grain, header word, ghost icons, shine) are
+  `aria-hidden` + `pointer-events-none`.
+- Chart marks meet 3:1 against their surface in both modes.
+- Fan flow (`/p/[id]`): every control is ≥44px; the seek bar is a keyboard
+  `slider` with a 44px hit area; player buttons are labelled.
+- Kazari pairs: white on accent 6.6:1 (light) / 5.8:1 (dark); band ink on `fg`
+  15.6:1 / 16.6:1. Known gap in retained tokens: light-mode `muted-fg` on `bg`
+  is 3.72:1 and `accent-2` text on `surface` 3.95:1 — below 4.5:1 for small
+  text.
 
 ## Theming
 
-Light/dark is driven entirely by swapping the `--akosi-*` custom properties
-under `.dark` ([globals.css](apps/web/app/globals.css)) — components reference
-the role names (`bg-akosi-bg`, `text-akosi-fg`, etc.), never raw hex values,
-so theme switching requires no per-component logic.
+Light/dark swaps only the `--akosi-*` role values under `.dark`
+([globals.css](apps/web/app/globals.css)). Body and html paint `bg-akosi-bg`
+so overscroll gaps never flash stock white/black. Theme switching needs no
+per-component logic.
