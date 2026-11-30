@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import { Type } from "typebox";
+import { Type, type Static } from "typebox";
 import { Prisma, prisma } from "@akosi/database";
 import { requireAdminSession } from "../auth/session.js";
 import { claimCardForUser, findOrCreateFanByEmail } from "../cards.js";
@@ -68,6 +68,20 @@ const GroupSummary = Type.Object({
   label: Type.String(),
   count: Type.Integer(),
   activeCount: Type.Integer(),
+});
+
+const RunSummary = Type.Object({
+  trackId: Type.String(),
+  trackTitle: Type.String(),
+  releaseId: Type.String(),
+  releaseTitle: Type.String(),
+  artistId: Type.String(),
+  artistName: Type.String(),
+  editionLabel: Type.Union([Type.String(), Type.Null()]),
+  count: Type.Integer(),
+  claimedCount: Type.Integer(),
+  revokedCount: Type.Integer(),
+  lastProvisionedAt: Type.String(),
 });
 
 const Stats = Type.Object({
@@ -391,6 +405,74 @@ export async function adminCardRoutes(app: FastifyInstance) {
       return [...groups.entries()]
         .map(([key, g]) => ({ key, ...g }))
         .sort((a, b) => a.label.localeCompare(b.label));
+    },
+  );
+
+  // One row per run — a track plus its edition label — with the counts
+  // the Runs view prints (total, claimed, revoked). A run is typically
+  // ~100 cards, so the admin UI summarizes runs here instead of paging
+  // every card to the client just to count them.
+  typedApp.get(
+    "/admin/cards/runs",
+    {
+      preHandler: requireAdminSession,
+      schema: {
+        querystring: Type.Object({ search: Type.Optional(Type.String()) }),
+        response: { 200: Type.Array(RunSummary) },
+      },
+    },
+    async (request) => {
+      const cards = await prisma.card.findMany({
+        where: { trackId: { not: null }, ...buildSearchWhere(request.query.search) },
+        select: {
+          status: true,
+          editionLabel: true,
+          provisionedAt: true,
+          artistId: true,
+          trackId: true,
+          track: {
+            select: {
+              title: true,
+              release: { select: { id: true, title: true, artist: { select: { name: true } } } },
+            },
+          },
+        },
+      });
+
+      const runs = new Map<string, Static<typeof RunSummary>>();
+      for (const card of cards) {
+        if (!card.track || !card.trackId) continue;
+        const key = `${card.trackId}\u0001${card.editionLabel ?? ""}`;
+        let run = runs.get(key);
+        if (!run) {
+          run = {
+            trackId: card.trackId,
+            trackTitle: card.track.title,
+            releaseId: card.track.release.id,
+            releaseTitle: card.track.release.title,
+            artistId: card.artistId,
+            artistName: card.track.release.artist.name,
+            editionLabel: card.editionLabel,
+            count: 0,
+            claimedCount: 0,
+            revokedCount: 0,
+            lastProvisionedAt: card.provisionedAt.toISOString(),
+          };
+          runs.set(key, run);
+        }
+        run.count += 1;
+        if (card.status === "CLAIMED") run.claimedCount += 1;
+        if (card.status === "REVOKED") run.revokedCount += 1;
+        const at = card.provisionedAt.toISOString();
+        if (at > run.lastProvisionedAt) run.lastProvisionedAt = at;
+      }
+
+      return [...runs.values()].sort(
+        (a, b) =>
+          a.artistName.localeCompare(b.artistName) ||
+          a.trackTitle.localeCompare(b.trackTitle) ||
+          (a.editionLabel ?? "").localeCompare(b.editionLabel ?? ""),
+      );
     },
   );
 

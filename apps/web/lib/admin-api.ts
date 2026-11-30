@@ -483,6 +483,27 @@ export type CardsPage = { cards: Card[]; nextCursor: string | null };
 
 export type CardStats = { total: number; active: number; revoked: number };
 
+// A run: every card provisioned against one track with one edition
+// label — the unit the Runs view prints (one slip per run, not per card).
+export type CardRun = {
+  trackId: string;
+  trackTitle: string;
+  releaseId: string;
+  releaseTitle: string;
+  artistId: string;
+  artistName: string;
+  editionLabel: string | null;
+  count: number;
+  claimedCount: number;
+  revokedCount: number;
+  lastProvisionedAt: string;
+};
+
+export function listCardRuns(params: { search?: string } = {}) {
+  const qs = params.search ? `?search=${encodeURIComponent(params.search)}` : "";
+  return request<CardRun[]>(`/admin/cards/runs${qs}`);
+}
+
 export function getCardStats() {
   return request<CardStats>("/admin/cards/stats");
 }

@@ -41,7 +41,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { CardSlip, Crest, Seal } from "@/components/kazari";
+import { Crest, INK, RunMeter, RunSlip, Seal, suiteFor } from "@/components/kazari";
+import { SWEEPS } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
 
@@ -286,6 +287,143 @@ function CardLedger({
   );
 }
 
+// The Runs view. A run (one track + edition) is typically ~100 cards and
+// there are many runs, so slips are kept for the few latest pressings —
+// the hare strip — and every run is listed in a dense ke table under its
+// artist. Individual cards live in the ledger; "Open" jumps there.
+function RunSliver({ artistId }: { artistId: string }) {
+  const suite = suiteFor(artistId);
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex h-12 w-4 shrink-0 justify-center overflow-hidden rounded-[3px]"
+      style={{ background: SWEEPS[suite.sweep] }}
+    >
+      <span className={cn("my-1.5 w-1.5", INK[suite.tone].fill)} />
+    </span>
+  );
+}
+
+function RunOwnership({ run }: { run: api.CardRun }) {
+  return run.claimedCount > 0 ? (
+    <Seal label={`${run.claimedCount}/${run.count}`} rotate={false} />
+  ) : (
+    <StatusStamp tone={run.revokedCount === run.count ? "muted" : "accent-2"} rotate={false}>
+      {run.revokedCount === run.count ? "revoked" : `0/${run.count}`}
+    </StatusStamp>
+  );
+}
+
+function RunsBoard({ runs, onOpen }: { runs: api.CardRun[]; onOpen: (run: api.CardRun) => void }) {
+  const latest = [...runs].sort((a, b) => b.lastProvisionedAt.localeCompare(a.lastProvisionedAt)).slice(0, 6);
+  const byArtist = new Map<string, api.CardRun[]>();
+  for (const run of runs) byArtist.set(run.artistId, [...(byArtist.get(run.artistId) ?? []), run]);
+  const runKey = (run: api.CardRun) => `${run.trackId}:${run.editionLabel ?? ""}`;
+
+  return (
+    <div className="space-y-10">
+      <section aria-labelledby="latest-pressings">
+        <h2 id="latest-pressings" className="mb-5 font-display text-xl font-bold tracking-tight lowercase">
+          latest pressings
+        </h2>
+        <div className="-mx-4 flex snap-x snap-mandatory gap-8 overflow-x-auto px-4 pt-2 pb-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+          {latest.map((run, i) => (
+            <div key={runKey(run)} className="w-32 shrink-0 snap-start sm:w-auto">
+              <RunSlip run={run} tilt={[-1.5, 1, 0, 1.5, -1, 0.5][i]} onClick={() => onOpen(run)} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="all-runs">
+        <h2 id="all-runs" className="mb-4 font-display text-xl font-bold tracking-tight lowercase">
+          all runs
+        </h2>
+        <div className="relative overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Every run, grouped by artist</caption>
+            <thead className="hidden sm:table-header-group">
+              <tr className="border-b-2 border-akosi-fg/10 text-xs tracking-wide text-akosi-muted-fg uppercase">
+                <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Run</th>
+                <th scope="col" className="hidden px-3 py-3 font-semibold md:table-cell">Edition</th>
+                <th scope="col" className="px-3 py-3 font-semibold">Owners</th>
+                <th scope="col" className="hidden w-56 px-3 py-3 font-semibold lg:table-cell">Ownership</th>
+                <th scope="col" className="hidden py-3 pr-4 pl-3 sm:table-cell">
+                  <span className="sr-only">Open in ledger</span>
+                </th>
+              </tr>
+            </thead>
+            {[...byArtist.values()].map((artistRuns) => {
+              const first = artistRuns[0];
+              const total = artistRuns.reduce((n, r) => n + r.count, 0);
+              const claimed = artistRuns.reduce((n, r) => n + r.claimedCount, 0);
+              return (
+                <tbody key={first.artistId} className="border-b-2 border-akosi-fg/10 last:border-b-0">
+                  <tr className="bg-akosi-bg/60">
+                    <th scope="colgroup" colSpan={5} className="py-2 pr-4 pl-4 text-left font-normal">
+                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                        <Crest name={first.artistName} artistId={first.artistId} size={24} label={false} />
+                        <span className="font-display font-bold">{first.artistName}</span>
+                        <span className="text-xs text-akosi-muted-fg tabular-nums">
+                          {plural(artistRuns.length, "run")} · {plural(total, "card")} · {claimed} claimed
+                        </span>
+                      </span>
+                    </th>
+                  </tr>
+                  {artistRuns.map((run) => (
+                    <tr key={runKey(run)} className="border-t border-akosi-fg/10">
+                      <th scope="row" className="py-2 pr-3 pl-4 font-normal">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <RunSliver artistId={run.artistId} />
+                          <span className="min-w-0">
+                            {/* Phones drop the Open column; the title opens the run instead. */}
+                            <button
+                              type="button"
+                              onClick={() => onOpen(run)}
+                              className="-my-3 block max-w-full truncate py-3 text-left font-medium text-akosi-accent-2 underline-offset-4 hover:underline sm:hidden"
+                            >
+                              {run.trackTitle}
+                            </button>
+                            <span className="hidden truncate font-medium sm:block">{run.trackTitle}</span>
+                            <span className="block truncate text-xs text-akosi-muted-fg">
+                              {run.releaseTitle}
+                              <span className="md:hidden"> · {run.editionLabel ?? "Standard edition"}</span>
+                            </span>
+                          </span>
+                        </span>
+                      </th>
+                      <td className="hidden px-3 py-2 text-akosi-muted-fg md:table-cell">
+                        {run.editionLabel ?? "Standard edition"}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                        <RunOwnership run={run} />
+                      </td>
+                      <td className="hidden px-3 py-2 lg:table-cell">
+                        <RunMeter count={run.count} claimedCount={run.claimedCount} revokedCount={run.revokedCount} />
+                      </td>
+                      <td className="hidden py-2 pr-3 pl-3 text-right sm:table-cell">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-9 shrink-0 text-akosi-accent-2 hover:text-akosi-fg"
+                          onClick={() => onOpen(run)}
+                          aria-label={`Open ${run.trackTitle}, ${run.editionLabel ?? "Standard edition"} in the ledger`}
+                        >
+                          Open
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function CardsPage() {
   const [stats, setStats] = useState<api.CardStats | null>(null);
   const [tracks, setTracks] = useState<api.TrackPickerEntry[] | null>(null);
@@ -294,9 +432,13 @@ export default function CardsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [groupBy, setGroupBy] = useState<api.CardGroupBy>("artist");
-  // Slips show the run as the physical set it is; the ledger is the
-  // flat, scannable list for working through many cards.
-  const [view, setView] = useState<"slips" | "ledger">("slips");
+  // Runs show each pressing as one pile of slips (a run is ~100 cards);
+  // the ledger is the flat, paginated list of individual cards.
+  const [view, setView] = useState<"runs" | "ledger">("runs");
+  const [runs, setRuns] = useState<api.CardRun[] | null>(null);
+  // A run picked on the board, opened in the ledger once its track
+  // group has loaded.
+  const pendingOpenRef = useRef<string | null>(null);
 
   const [groups, setGroups] = useState<api.CardGroupSummary[] | null>(null);
   const [expanded, setExpanded] = useState<Map<string, GroupState>>(new Map());
@@ -321,15 +463,44 @@ export default function CardsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api.listCardGroups({ groupBy, search: search || undefined }).then((result) => {
-      if (cancelled) return;
-      setGroups(result);
-      setExpanded(new Map());
+    api.listCardRuns({ search: search || undefined }).then((result) => {
+      if (!cancelled) setRuns(result);
     });
     return () => {
       cancelled = true;
     };
+  }, [search]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.listCardGroups({ groupBy, search: search || undefined }).then((result) => {
+      if (cancelled) return;
+      setGroups(result);
+      setExpanded(new Map());
+      // A run picked on the Runs board: open its track group now that
+      // the track grouping has loaded.
+      const pending = pendingOpenRef.current;
+      if (pending && result.some((g) => g.key === pending)) {
+        pendingOpenRef.current = null;
+        void toggleGroup(pending);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // toggleGroup is recreated every render; groupBy/search drive this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupBy, search]);
+
+  function openRun(run: api.CardRun) {
+    setView("ledger");
+    if (groupBy === "track") {
+      if (!expanded.has(run.trackId)) void toggleGroup(run.trackId);
+    } else {
+      pendingOpenRef.current = run.trackId;
+      setGroupBy("track");
+    }
+  }
 
   async function fetchGroupPage(key: string, cursor?: string) {
     return api.listCards({ groupBy, groupKey: key, search: search || undefined, cursor, limit: PAGE_SIZE });
@@ -402,6 +573,7 @@ export default function CardsPage() {
   // page rather than try to patch state in place.
   async function refreshAfterCreate() {
     api.getCardStats().then(setStats);
+    api.listCardRuns({ search: search || undefined }).then(setRuns);
     const freshGroups = await api.listCardGroups({ groupBy, search: search || undefined });
     setGroups(freshGroups);
 
@@ -533,7 +705,7 @@ export default function CardsPage() {
                   className="pl-9"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className={cn("flex items-center gap-2", view === "runs" && "hidden")}>
                 <span className="text-sm text-akosi-muted-fg">Group by</span>
                 <Select value={groupBy} onValueChange={(v) => setGroupBy(v as api.CardGroupBy)}>
                   <SelectTrigger className="w-36">
@@ -549,7 +721,7 @@ export default function CardsPage() {
                 </Select>
               </div>
               <div role="group" aria-label="View" className="flex rounded-full border-2 border-akosi-fg/15 p-0.5 text-sm">
-                {(["slips", "ledger"] as const).map((v) => (
+                {(["runs", "ledger"] as const).map((v) => (
                   <button
                     key={v}
                     type="button"
@@ -564,7 +736,7 @@ export default function CardsPage() {
                   </button>
                 ))}
               </div>
-              <div className="ml-auto flex gap-2 text-sm">
+              <div className={cn("ml-auto flex gap-2 text-sm", view === "runs" && "hidden")}>
                 <button type="button" onClick={expandAll} className="text-akosi-accent-2 hover:underline">
                   Expand all
                 </button>
@@ -575,7 +747,15 @@ export default function CardsPage() {
               </div>
             </div>
 
-            {groups === null ? (
+            {view === "runs" ? (
+              runs === null ? (
+                <p className="text-sm text-akosi-muted-fg">Loading…</p>
+              ) : runs.length === 0 ? (
+                <p className="text-sm text-akosi-muted-fg">No cards match &quot;{search}&quot;.</p>
+              ) : (
+                <RunsBoard runs={runs} onOpen={openRun} />
+              )
+            ) : groups === null ? (
               <p className="text-sm text-akosi-muted-fg">Loading…</p>
             ) : groups.length === 0 ? (
               <p className="text-sm text-akosi-muted-fg">No cards match &quot;{search}&quot;.</p>
@@ -622,45 +802,13 @@ export default function CardsPage() {
                               <p className="px-2 py-4 text-sm text-akosi-muted-fg">Loading…</p>
                             ) : (
                               <>
-                                {view === "slips" ? (
-                                  <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-5 gap-y-8 px-2 pt-3 pb-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
-                                    {state.cards.map((card, idx) => (
-                                      <CardSlip
-                                        key={card.id}
-                                        card={card}
-                                        code={card.uid}
-                                        tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
-                                        actions={
-                                          <>
-                                            {card.status !== "REVOKED" ? (
-                                              <MarkCardSoldDialog card={card} onUpdated={handleSoldUpdated} />
-                                            ) : null}
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              disabled={busyId === card.id}
-                                              className="shrink-0 text-akosi-muted-fg hover:text-akosi-fg"
-                                              onClick={() => toggleRevoke(card)}
-                                            >
-                                              {card.status === "REVOKED" ? "Restore" : "Revoke"}
-                                            </Button>
-                                            {card.status === "REVOKED" ? (
-                                              <DeleteCardPermanentlyButton card={card} onDeleted={handleCardDeleted} />
-                                            ) : null}
-                                          </>
-                                        }
-                                      />
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <CardLedger
-                                    cards={state.cards}
-                                    busyId={busyId}
-                                    onToggleRevoke={toggleRevoke}
-                                    onSoldUpdated={handleSoldUpdated}
-                                    onDeleted={handleCardDeleted}
-                                  />
-                                )}
+                                <CardLedger
+                                  cards={state.cards}
+                                  busyId={busyId}
+                                  onToggleRevoke={toggleRevoke}
+                                  onSoldUpdated={handleSoldUpdated}
+                                  onDeleted={handleCardDeleted}
+                                />
                                 {state.nextCursor ? (
                                   <div className="flex justify-center pt-1">
                                     <Button

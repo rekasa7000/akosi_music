@@ -31,8 +31,10 @@ export function Slip({
   caption,
   meta,
   href,
+  onClick,
   ariaLabel,
   tilt = 0,
+  stack = 0,
   dimmed = false,
   className,
 }: {
@@ -49,8 +51,13 @@ export function Slip({
   caption?: ReactNode;
   meta?: ReactNode;
   href?: string;
+  // Renders the slip as a button (e.g. "open this run in the ledger").
+  onClick?: () => void;
   ariaLabel?: string;
   tilt?: number;
+  // Extra slips fanned behind this one (0–3): a run of many cards reads
+  // as a pile, deeper for bigger runs, instead of one tile per card.
+  stack?: number;
   // Revoked/archived slips sit back.
   dimmed?: boolean;
   className?: string;
@@ -63,6 +70,22 @@ export function Slip({
         className="relative transition-transform duration-300 group-hover:-translate-y-1"
         style={tilt ? { transform: `rotate(${tilt}deg)` } : undefined}
       >
+        {Array.from({ length: Math.min(stack, 3) }, (_, i) => (
+          <div
+            key={i}
+            aria-hidden="true"
+            className={cn(
+              "akosi-ticket absolute inset-0 rounded-xl border-2 border-akosi-fg/15",
+              sweep ? "brightness-75" : "bg-akosi-surface",
+              dimmed && "opacity-55 saturate-50",
+            )}
+            style={{
+              background: sweep ? SWEEPS[sweep] : undefined,
+              transform: `translate(${(i + 1) * 5}px, ${(i + 1) * -4}px) rotate(${(i + 1) * 2.5}deg)`,
+              zIndex: 0,
+            }}
+          />
+        ))}
         {/* Paper stacking: a hard plum copy of the slip lifted behind it. */}
         <div
           aria-hidden="true"
@@ -119,6 +142,14 @@ export function Slip({
   );
 
   const shared = cn("group block min-w-0", className);
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label={ariaLabel} className={cn(shared, "w-full text-left")}>
+        {body}
+      </button>
+    );
+  }
 
   return href ? (
     <Link href={href} aria-label={ariaLabel} className={shared}>
