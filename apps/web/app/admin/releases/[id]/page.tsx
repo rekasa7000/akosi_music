@@ -3,9 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, LockIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  CreditCardIcon,
+  ExternalLinkIcon,
+  Layers3Icon,
+  Loader2Icon,
+  LockIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+} from "lucide-react";
 import * as api from "@/lib/admin-api";
-import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
+import { Crest, ObiBand, RunTile, catalogCode, suiteFor } from "@/components/kazari";
+import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
+import { SWEEPS } from "@/lib/foil-sweeps";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
 import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
@@ -56,12 +68,25 @@ export default function ReleaseDetailPage() {
     }
   }
 
+  // Plays per track come from the artist detail (the release endpoint
+  // doesn't carry them); the card runs from the same summary the Cards
+  // page uses, filtered to this release.
+  const [plays, setPlays] = useState<Map<string, number>>(new Map());
+  const [runs, setRuns] = useState<api.CardRun[] | null>(null);
+  // The release's most-played track sets the scale for the play bars.
+  const maxPlays = Math.max(1, ...plays.values());
+
   useEffect(() => {
     if (!release) return;
-    api
-      .listArtists()
-      .then((artists) => setArtist(artists.find((a) => a.id === release.artistId) ?? null));
-  }, [release?.artistId]);
+    api.getArtist(release.artistId).then((detail) => {
+      setArtist(detail);
+      const mine = detail.releases.find((r) => r.id === release.id);
+      setPlays(new Map((mine?.tracks ?? []).map((t) => [t.id, t.playCount])));
+    });
+    api.listCardRuns().then((all) => setRuns(all.filter((r) => r.releaseId === release.id)));
+    // Refetch only when the release identity changes, not on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [release?.id, release?.artistId]);
 
   async function saveTitle() {
     if (!release) return;
@@ -144,7 +169,7 @@ export default function ReleaseDetailPage() {
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem]">
           <div className="min-w-0">
-          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 sm:grid-cols-[18rem_1fr]">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-[18rem_1fr]">
             {/* The header object: the cover with its obi laid across it —
                 title, catalog code, artist. Still the upload target. */}
             <CoverUploader
@@ -153,6 +178,19 @@ export default function ReleaseDetailPage() {
               currentKey={release.coverImageKey}
               currentUrl={release.coverUrl}
               overlay={
+                <>
+                {release.coverUrl ? null : (
+                  <div className="absolute inset-0" style={{ background: SWEEPS[suiteFor(release.artistId).sweep] }}>
+                    <div className="akosi-foil-grain absolute inset-0" />
+                    <div className="absolute inset-0 bg-linear-to-br from-black/45 via-black/10 to-transparent" />
+                    <p className="absolute top-[26%] right-[8%] left-[8%] line-clamp-2 font-display text-4xl leading-[0.9] font-bold tracking-tight break-words text-white lowercase">
+                      {release.title}
+                    </p>
+                    <span className="absolute top-3 right-3 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/85">
+                      Add cover art
+                    </span>
+                  </div>
+                )}
                 <ObiBand
                   title={release.title}
                   code={catalogCode(release.id)}
@@ -171,6 +209,7 @@ export default function ReleaseDetailPage() {
                   }
                   className="-inset-x-px bottom-[10%]"
                 />
+                </>
               }
               onUploaded={async (coverImageKey) => {
                 const updated = await api.updateRelease(release.id, { coverImageKey });
@@ -212,6 +251,36 @@ export default function ReleaseDetailPage() {
                 <p className="text-lg text-akosi-muted-fg">…</p>
               )}
             </div>
+          </div>
+
+          <div className="mt-8">
+            <HeroStatRow cols={3}>
+              <HeroStatTile
+                label="Plays"
+                value={[...plays.values()].reduce((n, v) => n + v, 0)}
+                icon={PlayIcon}
+                sweep="ember"
+                tilt={-1}
+              />
+              <HeroStatTile
+                label="Cards pressed"
+                value={runs ? runs.reduce((n, r) => n + r.count, 0) : 0}
+                icon={CreditCardIcon}
+                sweep="plum"
+                delay={60}
+                // The screen's single highlight: how many have owners.
+                highlight={Boolean(runs && runs.some((r) => r.claimedCount > 0))}
+                highlightNote={runs ? `${runs.reduce((n, r) => n + r.claimedCount, 0)} claimed` : undefined}
+              />
+              <HeroStatTile
+                label="Card runs"
+                value={runs?.length ?? 0}
+                icon={Layers3Icon}
+                sweep="flare"
+                tilt={1}
+                delay={120}
+              />
+            </HeroStatRow>
           </div>
 
           <section className="mt-10">
@@ -264,6 +333,7 @@ export default function ReleaseDetailPage() {
                   const isLoading = loadingTrackId === track.id;
                   const exceptionalStatus = EXCEPTIONAL_STATUS_LABEL[track.status];
                   const hasMeta = Boolean(track.deletedAt || exceptionalStatus || track.locked);
+                  const trackPlays = plays.get(track.id) ?? 0;
                   return (
                     <div
                       key={track.id}
@@ -296,6 +366,13 @@ export default function ReleaseDetailPage() {
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{track.title}</p>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <div aria-hidden="true" className="h-1 w-full max-w-64 overflow-hidden rounded-full bg-akosi-fg/10">
+                            <div className="h-full rounded-full bg-akosi-chart-1" style={{ width: `${(trackPlays / maxPlays) * 100}%` }} />
+                          </div>
+                          {/* Phones print the count here, beside the bar. */}
+                          <span className="shrink-0 text-xs tabular-nums text-akosi-muted-fg sm:hidden">{trackPlays}</span>
+                        </div>
                         {/* Quiet inline meta, not a row of badges — only
                             the exceptional states earn the reader's
                             attention (operate.md: state indicators, not
@@ -313,6 +390,9 @@ export default function ReleaseDetailPage() {
                           </div>
                         ) : null}
                       </div>
+                      <span className="hidden shrink-0 text-sm tabular-nums text-akosi-muted-fg sm:inline">
+                        {trackPlays} play{trackPlays === 1 ? "" : "s"}
+                      </span>
                       {!track.deletedAt ? (
                         <button
                           type="button"
@@ -358,6 +438,19 @@ export default function ReleaseDetailPage() {
               <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one.</p>
             )}
           </section>
+
+          {runs && runs.length > 0 ? (
+            <section className="mt-10" aria-labelledby="release-runs">
+              <h2 id="release-runs" className="font-display text-xl font-bold">
+                Card runs
+              </h2>
+              <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] sm:gap-5">
+                {runs.map((run) => (
+                  <RunTile key={`${run.trackId}:${run.editionLabel ?? ""}`} run={run} />
+                ))}
+              </div>
+            </section>
+          ) : null}
           </div>
 
           <PreviewPanel

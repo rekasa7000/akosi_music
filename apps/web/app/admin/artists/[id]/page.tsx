@@ -342,7 +342,7 @@ export default function ArtistDetailPage() {
                     releases
                   </h2>
                   {/* The suite: every release in this artist's one print style. */}
-                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
+                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] sm:gap-5">
                     {artist.releases.map((release) => (
                       <ReleaseTile
                         key={release.id}
@@ -364,7 +364,7 @@ export default function ArtistDetailPage() {
                   <h2 id="artist-runs" className="font-display text-2xl font-bold tracking-tight lowercase">
                     card runs
                   </h2>
-                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
+                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] sm:gap-5">
                     {runs.map((run) => (
                       <RunTile key={`${run.trackId}:${run.editionLabel ?? ""}`} run={run} />
                     ))}
