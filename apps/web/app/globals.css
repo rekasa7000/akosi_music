@@ -339,6 +339,23 @@
       100% no-repeat;
 }
 
+/* Stepped slab (StepSlabs): one panel of the poster's stepped series —
+   a diagonal cut across the top, the ember ramp fading into the page.
+   Backdrop only; never behind text that has no opaque panel. */
+.akosi-slab {
+  background: linear-gradient(
+    175deg,
+    var(--akosi-accent-2) 0%,
+    var(--akosi-accent) 38%,
+    transparent 92%
+  );
+  clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 100%);
+  opacity: 0.16;
+}
+.dark .akosi-slab {
+  opacity: 0.24;
+}
+
 /* Giant cropped background word in page headers — oversized condensed
    display type, clipped by the header's overflow-hidden. */
 .akosi-header-word {

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Same ember/flare gradient family as the landing page's FoilCard —
+// Same ember/flare gradient family as the card placeholders (CardObject) —
 // a stat tile is a smaller, flatter stamp of the same physical-card
 // motif, not an unrelated SaaS accent bar.
 const SWEEPS = {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FoilCard } from "@/components/landing/foil-card";
+import { CardObject } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 // Full expressive treatment for the "nothing here yet" moment: foil
@@ -30,8 +30,9 @@ export function EmptyState({
     >
       <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
       <div className="relative mx-auto flex max-w-md flex-col items-center">
-        <div aria-hidden="true" className="akosi-ticket w-36 sm:w-44">
-          <FoilCard sweep={sweep} rotate={-4} />
+        <div aria-hidden="true" className="relative w-24 sm:w-28">
+          <CardObject side="back" rotate={8} className="absolute inset-0 translate-x-6" />
+          <CardObject sweep={sweep} rotate={-5} className="relative" />
         </div>
         <h2 className="mt-8 font-display text-[clamp(1.5rem,5vw,2.25rem)] leading-[0.95] font-bold tracking-tight lowercase">
           {title}

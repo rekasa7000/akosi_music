@@ -5,8 +5,7 @@ import { useParams } from "next/navigation";
 import { AlertTriangleIcon, KeyRoundIcon, LockIcon, MusicIcon, SmartphoneIcon } from "lucide-react";
 import * as api from "@/lib/public-api";
 import { AkosiWordmark } from "@/components/admin/wordmark";
-import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
-import { FoilCard } from "@/components/landing/foil-card";
+import { CardObject, Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
 import { StatusStamp } from "@/components/dash/status-stamp";
 import { cn } from "@/lib/utils";
 import { NowPlayingHero } from "@/components/public/now-playing-hero";
@@ -43,8 +42,8 @@ function DesktopBlocked() {
   return (
     <div className="dark flex min-h-dvh flex-col items-center justify-center gap-4 bg-akosi-bg px-6 text-center font-sans">
       <AkosiWordmark size="lg" />
-      <div aria-hidden="true" className="relative mt-4 mb-6 w-52">
-        <FoilCard sweep="ember" rotate={-4} />
+      <div aria-hidden="true" className="relative mt-4 mb-6 w-32">
+        <CardObject side="back" rotate={-4} />
         <span className="absolute -right-3 -bottom-3 flex size-12 items-center justify-center rounded-md border-2 border-akosi-fg/20 bg-akosi-surface text-akosi-accent-2">
           <SmartphoneIcon className="size-5" strokeWidth={1.75} />
         </span>
@@ -184,8 +183,8 @@ export default function TapLandingPage() {
       {error ? (
         <div className="flex min-h-[70vh] flex-col items-center justify-center gap-6 px-6 text-center">
           {/* A void card: the card itself, greyed, stamped as not working. */}
-          <div aria-hidden="true" className="relative w-56">
-            <FoilCard sweep="plum" rotate={-4} className="opacity-45 saturate-50" />
+          <div aria-hidden="true" className="relative w-32">
+            <CardObject side="back" rotate={-4} className="opacity-45" />
             <StatusStamp tone="muted" className="absolute -right-3 -bottom-3 bg-akosi-bg text-sm">
               <AlertTriangleIcon className="size-3.5" /> void
             </StatusStamp>
@@ -206,9 +205,11 @@ export default function TapLandingPage() {
         <div className="px-5 pt-4">
           <div className="@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-akosi-fg/10 bg-akosi-surface">
             <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
-            <div className="akosi-reveal relative w-[80%]">
-              {/* The obi wrapped across the card itself, the lock as its mark. */}
-              <FoilCard sweep="ember" rotate={-4}>
+            <div className="akosi-reveal relative w-[46%]">
+              {/* The card as it arrives: its printed back, the obi wrapped
+                  across it, the lock as its mark. The art is unsealed by
+                  redeeming. */}
+              <CardObject side="back" rotate={-4}>
                 <ObiBand
                   title="sealed"
                   code={code}
@@ -220,9 +221,9 @@ export default function TapLandingPage() {
                       <LockIcon className="size-4" strokeWidth={2} aria-hidden="true" />
                     </span>
                   }
-                  className="-inset-x-2 top-[36%] bottom-auto"
+                  className="-inset-x-6 top-[60%] bottom-auto"
                 />
-              </FoilCard>
+              </CardObject>
             </div>
           </div>
           <p className="mt-4 text-center text-sm text-akosi-muted-fg">

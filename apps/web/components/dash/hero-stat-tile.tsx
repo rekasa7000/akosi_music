@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Full foil sweeps for hero tiles — the same fixed card-ink gradients
-// as FoilCard, used as whole backgrounds here (vs StatTile's thin top
+// as the card placeholders (CardObject), used as whole backgrounds here (vs StatTile's thin top
 // bar). Ink sits over the dark end of each sweep behind a scrim, so
 // the big numeral stays readable on every sweep in both modes.
 const SWEEPS = {

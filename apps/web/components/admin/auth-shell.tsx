@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AkosiWordmark } from "./wordmark";
 import { StageLight } from "./stage-light";
 import { ThemeToggle } from "./theme-toggle";
-import { FoilCard } from "@/components/landing/foil-card";
+import { CardObject } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 // The backstage door: the StageLight is the page's one ambient moment.
@@ -24,9 +24,9 @@ export function AuthShell({
 
       {/* The wings — cards waiting just offstage. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <FoilCard sweep="plum" rotate={-12} className="absolute top-[10%] -left-28 hidden w-80 lg:block" />
-        <FoilCard sweep="flare" rotate={9} className="absolute -right-32 bottom-[14%] hidden w-80 lg:block" />
-        <FoilCard sweep="ember" rotate={14} className="absolute -top-16 right-[6%] hidden w-48 md:block" />
+        <CardObject side="back" rotate={-12} className="absolute top-[8%] -left-16 hidden w-52 lg:block" />
+        <CardObject sweep="plum" rotate={9} className="absolute -right-14 bottom-[8%] hidden w-56 lg:block" />
+        <CardObject side="back" rotate={14} className="absolute -top-24 right-[8%] hidden w-36 md:block" />
       </div>
 
       <span

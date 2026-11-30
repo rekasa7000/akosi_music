@@ -3,15 +3,16 @@ import { CreditCardIcon, PlayIcon, UnlockIcon } from "lucide-react";
 import { AkosiWordmark } from "@/components/admin/wordmark";
 import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { FoilCard } from "@/components/landing/foil-card";
 import { Marquee } from "@/components/landing/marquee";
-import { ObiBand, Seal, Slip } from "@/components/kazari";
+import { CardObject, ObiBand, Seal } from "@/components/kazari";
 import type { SweepName } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
 
 // The marketing page may describe the mechanic only — never a real
-// artist, release, or track (docs/06-pages-to-design.md). Every band,
-// slip, and seal below prints a card *type*, not catalog content.
+// artist, release, or track (docs/06-pages-to-design.md). The photo is
+// the card's printed back; card fronts here are original sample art (or
+// the foil placeholder until it exists), and every band prints a card
+// *type*, not catalog content.
 
 const STEPS = [
   {
@@ -31,40 +32,33 @@ const STEPS = [
   },
 ];
 
-// The collage: card types as a traded set — slips standing behind,
-// cards banded on top. Positions are % of the collage box.
-const COLLAGE_SLIPS: {
-  title: string;
-  code: string;
-  sweep?: SweepName;
-  tone: "accent" | "fg";
-  rotate: number;
-  className: string;
-}[] = [
-  { title: "artist card", code: "AK-AC-0001", sweep: "plum", tone: "fg", rotate: -9, className: "left-[2%] top-[4%]" },
-  { title: "music card", code: "AK-MC-0001", sweep: "flare", tone: "accent", rotate: 3, className: "left-[21%] top-0" },
-  { title: "numbered run", code: "AK-ED-0001", tone: "accent", rotate: 10, className: "left-[40%] top-[6%]" },
-];
+// Original sample card fronts (generated for the site, not any real
+// release). An entry left null shows that card's foil placeholder.
+const SAMPLE_ART: (string | null)[] = [null, null, null, null, null];
 
-const COLLAGE_CARDS: {
+// The collection: card fronts stood up like the acrylic stands at a
+// merch table, slightly askew, two of them banded with their card type.
+const COLLECTION: {
   sweep: SweepName;
   rotate: number;
-  className: string;
+  lift: string;
   band?: { title: string; code: string; status: string; tone: "accent" | "fg" };
 }[] = [
+  { sweep: "plum", rotate: -7, lift: "mt-10" },
   {
     sweep: "ember",
-    rotate: -5,
-    className: "right-[4%] top-[8%] w-[52%]",
+    rotate: -2,
+    lift: "mt-2",
     band: { title: "one release", code: "AK-MC-0001", status: "music card", tone: "fg" },
   },
-  { sweep: "plum", rotate: 7, className: "right-[-2%] top-[44%] w-[46%]" },
+  { sweep: "flare", rotate: 3, lift: "mt-0" },
   {
-    sweep: "flare",
-    rotate: -3,
-    className: "left-[10%] bottom-[2%] w-[56%]",
+    sweep: "plum",
+    rotate: 6,
+    lift: "mt-6",
     band: { title: "full catalog", code: "AK-AC-0001", status: "artist card", tone: "accent" },
   },
+  { sweep: "ember", rotate: 10, lift: "mt-14" },
 ];
 
 export default function HomePage() {
@@ -127,36 +121,43 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* The hero object: slips fanned behind, the card in front
-                  wrapped by its obi and stamped with the owner's seal. */}
-              <div className="relative mx-auto aspect-[10/9] w-full max-w-[30rem]" aria-hidden="true">
-                <div className="absolute top-0 left-[4%] w-[21%] -rotate-[14deg]">
-                  <Slip title="artist card" code="AK-AC-0001" sweep="plum" tone="fg" />
-                </div>
-                <div className="absolute top-[-3%] left-[21%] w-[21%] -rotate-[3deg]">
-                  <Slip title="music card" code="AK-MC-0001" sweep="flare" tone="accent" />
-                </div>
-                <div className="akosi-rise absolute right-0 bottom-[4%] w-[84%]" style={{ animationDelay: "120ms" }}>
-                  <div className="group relative -rotate-[4deg]">
-                    <FoilCard sweep="ember" className="overflow-visible">
-                      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.25rem]">
-                        <div className="akosi-foil-shine absolute inset-0" />
-                      </div>
-                      <ObiBand
-                        title="one release"
-                        code="AK-MC-0001"
-                        status="tap to unlock"
-                        tone="fg"
-                        size="lg"
-                        className="-inset-x-2 top-[37%] bottom-auto"
-                      />
-                    </FoilCard>
-                    <div className="absolute -top-7 -right-3 sm:-top-8 sm:-right-5">
-                      <Seal label="yours" detail="verified" size="md" className="sm:size-[4.5rem] sm:text-[13px]" />
-                    </div>
+              {/* The hero object: the real card, in a real hand, at the
+                  phone — printed as a photo with the owner's seal stamped
+                  over its corner and a fan of card fronts tucked under it. */}
+              <figure className="relative mx-auto w-full max-w-[32rem] pb-10 lg:pb-0">
+                <div className="akosi-rise relative ml-auto w-[86%] rotate-[2.5deg] bg-white p-2.5 pb-12 shadow-[8px_8px_0_0_var(--akosi-plum-shadow)] sm:p-3 sm:pb-14">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/photos/hand-card.webp"
+                    alt="A fan holds an akosi music card up to the back of their phone."
+                    width={1600}
+                    height={1412}
+                    className="block aspect-[1600/1412] w-full object-cover"
+                  />
+                  {/* The print's caption sits right, clear of the card fan. */}
+                  <figcaption className="absolute right-3 bottom-3 font-display text-lg font-bold tracking-tight text-[#241013] lowercase sm:right-4 sm:bottom-4 sm:text-xl">
+                    tap. play. collect.
+                  </figcaption>
+                  <div className="absolute -top-6 -right-1 sm:-top-8 sm:-right-6">
+                    <Seal label="yours" detail="verified" size="md" className="sm:size-[4.5rem] sm:text-[13px]" />
                   </div>
                 </div>
-              </div>
+                {/* The card fan, under the print's corner. */}
+                <div aria-hidden="true" className="absolute -bottom-2 left-0 w-[34%] sm:-bottom-6">
+                  <CardObject side="back" rotate={-16} className="absolute inset-0 -translate-x-4" />
+                  <CardObject sweep="plum" art={SAMPLE_ART[0]} rotate={-8} className="absolute inset-0 translate-x-3" />
+                  <CardObject sweep="ember" art={SAMPLE_ART[1]} rotate={2} className="relative translate-x-10">
+                    <ObiBand
+                      title="one release"
+                      code="AK-MC-0001"
+                      status="tap to unlock"
+                      tone="fg"
+                      size="sm"
+                      className="-inset-x-3 top-[58%] bottom-auto"
+                    />
+                  </CardObject>
+                </div>
+              </figure>
             </div>
           </div>
         </section>
@@ -206,26 +207,15 @@ export default function HomePage() {
                 every time.
               </p>
             </div>
-            <div className="relative mx-auto aspect-[6/5] w-full max-w-xl" aria-hidden="true">
-              {COLLAGE_SLIPS.map((slip, i) => (
+            <div aria-hidden="true" className="flex items-start justify-center pt-4 pb-10">
+              {COLLECTION.map((card, i) => (
                 <div
-                  key={slip.code}
-                  className={cn("akosi-rise absolute w-[19%]", slip.className)}
-                  style={{ transform: `rotate(${slip.rotate}deg)`, animationDelay: `${i * 70}ms` }}
+                  key={i}
+                  className={cn("akosi-rise group w-[23%] max-w-36 shrink-0", i > 0 && "-ml-[4%]", card.lift)}
+                  // Banded cards sit on top so their band prints whole.
+                  style={{ animationDelay: `${i * 70}ms`, zIndex: card.band ? 10 : 5 - Math.abs(i - 2) }}
                 >
-                  <Slip title={slip.title} code={slip.code} sweep={slip.sweep} tone={slip.tone} />
-                </div>
-              ))}
-              {COLLAGE_CARDS.map((card, i) => (
-                <div
-                  key={card.sweep}
-                  className={cn("akosi-rise group absolute", card.className)}
-                  style={{ animationDelay: `${(i + 3) * 70}ms` }}
-                >
-                  <FoilCard sweep={card.sweep} rotate={card.rotate}>
-                    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.25rem]">
-                      <div className="akosi-foil-shine absolute inset-0" />
-                    </div>
+                  <CardObject sweep={card.sweep} art={SAMPLE_ART[i]} rotate={card.rotate}>
                     {card.band ? (
                       <ObiBand
                         title={card.band.title}
@@ -233,10 +223,10 @@ export default function HomePage() {
                         status={card.band.status}
                         tone={card.band.tone}
                         size="sm"
-                        className="-inset-x-1.5 top-[38%] bottom-auto"
+                        className="-inset-x-2 top-[62%] bottom-auto"
                       />
                     ) : null}
-                  </FoilCard>
+                  </CardObject>
                 </div>
               ))}
             </div>

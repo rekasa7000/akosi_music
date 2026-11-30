@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import { AkosiWordmark } from "@/components/admin/wordmark";
 import { ThemeToggle } from "@/components/admin/theme-toggle";
+import { StepSlabs } from "@/components/dash/step-slabs";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -126,9 +127,10 @@ export function DashShell({
         </button>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <StepSlabs />
         {/* Top bar: full account row on desktop, wordmark + theme on mobile. */}
-        <header className="flex items-center justify-between gap-3 border-b-2 border-akosi-fg/10 px-4 py-3 sm:px-8 lg:justify-end lg:py-3.5">
+        <header className="relative z-10 flex items-center justify-between gap-3 border-b-2 border-akosi-fg/10 px-4 py-3 sm:px-8 lg:justify-end lg:py-3.5">
           <Link href={homeHref} className="lg:hidden">
             <AkosiWordmark className="h-9" />
           </Link>
@@ -152,7 +154,7 @@ export function DashShell({
         {/* relative: the scroller is the containing block for anything
             absolutely positioned inside a page (sr-only text included), so
             nothing can escape to the document and stretch it past h-dvh. */}
-        <div className="relative min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">{children}</div>
+        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">{children}</div>
       </div>
 
       {/* Mobile bottom tab bar: up to 4 destinations + More. */}
