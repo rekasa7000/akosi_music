@@ -36,3 +36,6 @@ Thumbs.db
 # graphify skill output — AST/semantic cache and graph data, regenerated
 # per run, not meant to be committed (same category as .turbo/ above).
 graphify-out/
+
+# Full-size design sources (photos, textures, card art); optimized copies ship from apps/web/public
+/design-assets/
