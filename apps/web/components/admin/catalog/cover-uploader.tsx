@@ -25,6 +25,7 @@ export function CoverUploader<P extends string>({
   size = "lg",
   aspect = "square",
   shape = "rounded",
+  overlay,
 }: {
   purpose: P;
   // Raw storage key — release/track covers only have this (no
@@ -42,6 +43,8 @@ export function CoverUploader<P extends string>({
   size?: "lg" | "sm" | "xs";
   aspect?: "square" | "banner";
   shape?: "rounded" | "circle";
+  // Printed over the art (an ObiBand) — never intercepts the click.
+  overlay?: React.ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -80,7 +83,11 @@ export function CoverUploader<P extends string>({
     if (file) void handleFile(file);
   }
 
-  const displayUrl = previewUrl ?? currentUrl;
+  // A presigned URL can 404 (expired, missing object) — fall back to
+  // the placeholder instead of the browser's broken-image glyph.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const candidateUrl = previewUrl ?? currentUrl;
+  const displayUrl = candidateUrl && candidateUrl !== brokenUrl ? candidateUrl : null;
   const hasExisting = Boolean(displayUrl) || Boolean(currentKey);
 
   return (
@@ -116,7 +123,7 @@ export function CoverUploader<P extends string>({
       >
         {displayUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={displayUrl} alt="" className="size-full object-cover" />
+          <img src={displayUrl} alt="" className="size-full object-cover" onError={() => setBrokenUrl(displayUrl)} />
         ) : currentKey ? (
           <div className="flex size-full flex-col items-center justify-center gap-2 bg-linear-to-br from-akosi-accent/25 to-akosi-accent-2/25 text-akosi-muted-fg">
             <ImagePlusIcon className={size === "lg" ? "size-8" : "size-5"} strokeWidth={1.5} />
@@ -131,9 +138,11 @@ export function CoverUploader<P extends string>({
           </div>
         )}
 
+        {overlay ? <div className="pointer-events-none absolute inset-0">{overlay}</div> : null}
+
         <div
           className={cn(
-            "absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100",
+            "absolute inset-0 z-20 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100",
             busy && "opacity-100",
           )}
         >

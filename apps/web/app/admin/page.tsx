@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CreditCardIcon, DiscIcon, MusicIcon, PlayIcon, UsersIcon } from "lucide-react";
+import { CreditCardIcon, DiscIcon, PlayIcon, UsersIcon } from "lucide-react";
 import * as api from "@/lib/admin-api";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/dash/page-header";
@@ -11,11 +11,10 @@ import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { EmptyState } from "@/components/dash/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { Crest, ReleaseSlip } from "@/components/kazari";
 import { NewArtistDialog } from "@/components/admin/catalog/new-artist-dialog";
 import { NewReleaseDialog } from "@/components/admin/catalog/new-release-dialog";
 import { cn } from "@/lib/utils";
-import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
 
 function CardsStatusBar({ byStatus }: { byStatus: api.Stats["cardsByStatus"] }) {
   const total = byStatus.UNCLAIMED + byStatus.CLAIMED + byStatus.REVOKED;
@@ -97,6 +96,11 @@ export default function AdminDashboardPage() {
           eyebrow="akosi admin"
           title="overview"
           description="Run the platform — roster, catalog, cards."
+          meta={
+            stats
+              ? `${stats.artistCount} artists · ${stats.releaseCount} releases · ${stats.trackCount} tracks · ${stats.cardCount} cards`
+              : undefined
+          }
           actions={
             artists ? (
               <>
@@ -165,40 +169,18 @@ export default function AdminDashboardPage() {
                   cta={artists ? <NewReleaseDialog artists={artists} onCreated={goToNewRelease} /> : undefined}
                 />
               ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-                  {releases.slice(0, 8).map((release, idx) => (
-                    <Link
+                // The collection strip: the latest releases printed as
+                // slips, each in its artist's suite — a swipeable row on
+                // phones, one even row from tablet up.
+                <div className="-mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 pt-1 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-6 xl:grid-cols-5 2xl:grid-cols-6">
+                  {releases.slice(0, 6).map((release, idx) => (
+                    <ReleaseSlip
                       key={release.id}
+                      release={release}
                       href={`/admin/releases/${release.id}`}
-                      className={cn(
-                        "group akosi-rise rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-3 transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/40 hover:shadow-[0_20px_40px_-24px] hover:shadow-akosi-accent/40 lg:hover:rotate-0",
-                        idx % 2 === 0 ? "lg:-rotate-1" : "lg:rotate-1",
-                      )}
-                      style={{ animationDelay: `${idx * 50}ms` }}
-                    >
-                      <div
-                        className="relative mb-3 aspect-square overflow-hidden rounded-xl"
-                        style={!release.coverUrl ? { background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] } : undefined}
-                      >
-                        {release.coverUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={release.coverUrl} alt="" className="size-full object-cover" />
-                        ) : (
-                          <div className="flex size-full items-center justify-center text-white/80">
-                            <MusicIcon className="size-8" strokeWidth={1.5} />
-                          </div>
-                        )}
-                        <div
-                          aria-hidden="true"
-                          className="akosi-foil-shine pointer-events-none absolute inset-0"
-                        />
-                        <Badge className="absolute top-2 right-2 border-none bg-black/60 text-[10px] text-white backdrop-blur-sm">
-                          {release.trackCount} track{release.trackCount === 1 ? "" : "s"}
-                        </Badge>
-                      </div>
-                      <p className="truncate font-medium group-hover:text-akosi-accent-2">{release.title}</p>
-                      <p className="truncate text-sm text-akosi-muted-fg">{release.artistName}</p>
-                    </Link>
+                      tilt={[-1.5, 1, 0, 1.5, -1, 0.5][idx % 6]}
+                      className={cn("akosi-rise w-28 shrink-0 snap-start sm:w-auto", idx === 5 && "xl:hidden 2xl:block")}
+                    />
                   ))}
                 </div>
               )}
@@ -227,14 +209,7 @@ export default function AdminDashboardPage() {
                         href={`/admin/artists/${artist.id}`}
                         className="flex min-h-11 items-center gap-2.5 hover:text-akosi-accent-2"
                       >
-                        <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-akosi-accent to-akosi-accent-2 text-xs font-medium text-white">
-                          {artist.profileImageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={artist.profileImageUrl} alt="" className="size-full object-cover" />
-                          ) : (
-                            artist.name.slice(0, 2).toUpperCase()
-                          )}
-                        </div>
+                        <Crest name={artist.name} artistId={artist.id} size={32} label={false} />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">{artist.name}</span>
                         <span className="shrink-0 text-xs text-akosi-muted-fg tabular-nums">
                           {artist.trackCount} track{artist.trackCount === 1 ? "" : "s"}

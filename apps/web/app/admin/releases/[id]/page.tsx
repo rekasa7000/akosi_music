@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, LockIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
 import * as api from "@/lib/admin-api";
+import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
 import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
@@ -89,7 +90,7 @@ export default function ReleaseDetailPage() {
       ) : !release ? (
         <p className="p-8 text-sm text-akosi-muted-fg">Loading…</p>
       ) : (
-        <main className="px-8 py-10">
+        <main className="px-4 py-6 sm:px-8 sm:py-10">
           <div className="mb-8 flex items-center justify-between">
             <Link
               href={`/admin/artists/${release.artistId}`}
@@ -144,10 +145,33 @@ export default function ReleaseDetailPage() {
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem]">
           <div className="min-w-0">
           <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 sm:grid-cols-[18rem_1fr]">
+            {/* The header object: the cover with its obi laid across it —
+                title, catalog code, artist. Still the upload target. */}
             <CoverUploader
               purpose="release-cover"
               uploadMedia={api.uploadMedia}
               currentKey={release.coverImageKey}
+              currentUrl={release.coverUrl}
+              overlay={
+                <ObiBand
+                  title={release.title}
+                  code={catalogCode(release.id)}
+                  status={`${artist?.name ?? "…"} · ${release.tracks.length} track${release.tracks.length === 1 ? "" : "s"}`}
+                  tone={suiteFor(release.artistId).tone}
+                  lead={
+                    artist ? (
+                      <Crest
+                        name={artist.name}
+                        artistId={release.artistId}
+                        size={28}
+                        label={false}
+                        tone={suiteFor(release.artistId).tone === "fg" ? "accent" : "fg"}
+                      />
+                    ) : null
+                  }
+                  className="-inset-x-px bottom-[10%]"
+                />
+              }
               onUploaded={async (coverImageKey) => {
                 const updated = await api.updateRelease(release.id, { coverImageKey });
                 setRelease({ ...release, ...updated });
@@ -155,8 +179,11 @@ export default function ReleaseDetailPage() {
             />
 
             <div className="space-y-5">
-              <p className="text-sm font-medium tracking-wide text-akosi-muted-fg uppercase">
+              <p className="flex items-center gap-3 font-display text-xs font-bold tracking-[0.2em] text-akosi-accent-2 uppercase">
                 Release
+                <span className="font-mono text-xs font-normal tracking-wider text-akosi-muted-fg normal-case">
+                  {catalogCode(release.id)}
+                </span>
               </p>
 
               <div>
@@ -175,7 +202,17 @@ export default function ReleaseDetailPage() {
                 </div>
               </div>
 
-              <p className="text-lg text-akosi-muted-fg">{artist?.name ?? "…"}</p>
+              {artist ? (
+                <Link
+                  href={`/admin/artists/${release.artistId}`}
+                  className="inline-flex min-h-11 items-center gap-2.5 text-lg text-akosi-muted-fg hover:text-akosi-fg"
+                >
+                  <Crest name={artist.name} artistId={release.artistId} size={28} label={false} />
+                  {artist.name}
+                </Link>
+              ) : (
+                <p className="text-lg text-akosi-muted-fg">…</p>
+              )}
             </div>
           </div>
 
@@ -233,17 +270,10 @@ export default function ReleaseDetailPage() {
                     <div
                       key={track.id}
                       className={cn(
-                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 bg-akosi-surface py-3.5 pr-3 pl-6",
-                        track.locked ? "border-akosi-accent-2/30" : "border-akosi-fg/10",
+                        "relative flex items-center gap-4 overflow-hidden rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface py-3.5 pr-3 pl-4",
                         track.deletedAt && "opacity-60",
                       )}
                     >
-                      <div
-                        className={cn(
-                          "absolute inset-y-0 left-0 w-1.5",
-                          track.locked ? "bg-akosi-accent-2" : "bg-akosi-fg/10",
-                        )}
-                      />
                       <span className="w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-akosi-muted-fg">
                         {track.trackNumber ?? i + 1}
                       </span>

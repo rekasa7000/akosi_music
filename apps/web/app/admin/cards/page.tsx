@@ -41,7 +41,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
+import { SWEEPS } from "@/lib/foil-sweeps";
+import { CardSlip, Crest, Seal, suiteFor } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 const GROUP_BY_LABELS: Record<api.CardGroupBy, string> = {
@@ -128,32 +129,19 @@ function DeleteCardPermanentlyButton({ card, onDeleted }: { card: api.Card; onDe
 
 function CardRow({
   card,
-  idx,
   busy,
   onToggleRevoke,
   onSoldUpdated,
   onDeleted,
 }: {
   card: api.Card;
-  idx: number;
   busy: boolean;
   onToggleRevoke: (card: api.Card) => void;
   onSoldUpdated: (card: api.Card) => void;
   onDeleted: (id: string) => void;
 }) {
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl border-2 bg-akosi-surface py-4 pr-4 pl-5 sm:pr-5 sm:pl-6",
-        card.status === "REVOKED" ? "border-akosi-fg/15" : "border-akosi-accent-2/30",
-      )}
-    >
-      <div
-        className={cn(
-          "absolute inset-y-0 left-0 w-1.5",
-          card.status === "REVOKED" ? "bg-akosi-fg/20" : "bg-akosi-accent-2",
-        )}
-      />
+    <div className="relative overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface px-4 py-4 sm:px-5">
       {/* Stacks on mobile; one row from sm up. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -162,16 +150,20 @@ function CardRow({
               "flex size-10 shrink-0 items-center justify-center rounded-lg",
               card.status === "REVOKED" ? "bg-akosi-fg/10 text-akosi-muted-fg" : "text-white",
             )}
-            style={card.status === "REVOKED" ? undefined : { background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] }}
+            style={card.status === "REVOKED" ? undefined : { background: SWEEPS[suiteFor(card.artistId).sweep] }}
           >
             <CreditCardIcon className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="truncate font-mono text-base font-semibold">{card.uid}</p>
-              <StatusStamp tone={CARD_STATUS_TONE[card.status] ?? "muted"} rotate={false}>
-                {card.status}
-              </StatusStamp>
+              {card.status === "CLAIMED" ? (
+                <Seal label="claimed" rotate={false} />
+              ) : (
+                <StatusStamp tone={CARD_STATUS_TONE[card.status] ?? "muted"} rotate={false}>
+                  {card.status}
+                </StatusStamp>
+              )}
             </div>
             <p className="truncate text-sm text-akosi-muted-fg">
               {card.trackTitle} — {card.releaseTitle} ({card.artistName})
@@ -215,6 +207,9 @@ export default function CardsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [groupBy, setGroupBy] = useState<api.CardGroupBy>("artist");
+  // Slips show the run as the physical set it is; the ledger is the
+  // flat, scannable list for working through many cards.
+  const [view, setView] = useState<"slips" | "ledger">("slips");
 
   const [groups, setGroups] = useState<api.CardGroupSummary[] | null>(null);
   const [expanded, setExpanded] = useState<Map<string, GroupState>>(new Map());
@@ -400,6 +395,7 @@ export default function CardsPage() {
           title="cards"
           word="editions"
           description="Manually provisioned cards and the tracks they unlock. Sales are hand-recorded — no checkout exists yet."
+          meta={stats ? `${stats.total} cards · ${stats.active} active · ${stats.revoked} revoked` : undefined}
           actions={
             tracks ? (
               <>
@@ -441,7 +437,7 @@ export default function CardsPage() {
         ) : (
           <>
             <div className="mb-5 flex flex-wrap items-center gap-3">
-              <div className="relative max-w-sm flex-1">
+              <div className="relative min-w-56 max-w-sm flex-1 basis-full sm:basis-auto">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-akosi-muted-fg" />
                 <Input
                   value={searchInput}
@@ -464,6 +460,22 @@ export default function CardsPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div role="group" aria-label="View" className="flex rounded-full border-2 border-akosi-fg/15 p-0.5 text-sm">
+                {(["slips", "ledger"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    onClick={() => setView(v)}
+                    className={cn(
+                      "min-h-9 rounded-full px-4 font-medium capitalize transition-colors",
+                      view === v ? "bg-akosi-accent text-white" : "text-akosi-muted-fg hover:text-akosi-fg",
+                    )}
+                  >
+                    {v}
+                  </button>
+                ))}
               </div>
               <div className="ml-auto flex gap-2 text-sm">
                 <button type="button" onClick={expandAll} className="text-akosi-accent-2 hover:underline">
@@ -504,6 +516,9 @@ export default function CardsPage() {
                           ) : (
                             <ChevronRightIcon className="size-4 shrink-0 text-akosi-muted-fg" />
                           )}
+                          {groupBy === "artist" ? (
+                            <Crest name={group.label} artistId={group.key} size={28} label={false} />
+                          ) : null}
                           <p className="min-w-0 flex-1 truncate font-display text-base font-semibold">
                             {group.label}
                           </p>
@@ -520,19 +535,49 @@ export default function CardsPage() {
                               <p className="px-2 py-4 text-sm text-akosi-muted-fg">Loading…</p>
                             ) : (
                               <>
-                                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                                  {state.cards.map((card, idx) => (
-                                    <CardRow
-                                      key={card.id}
-                                      card={card}
-                                      idx={idx}
-                                      busy={busyId === card.id}
-                                      onToggleRevoke={toggleRevoke}
-                                      onSoldUpdated={handleSoldUpdated}
-                                      onDeleted={handleCardDeleted}
-                                    />
-                                  ))}
-                                </div>
+                                {view === "slips" ? (
+                                  <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-5 gap-y-8 px-2 pt-3 pb-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]">
+                                    {state.cards.map((card, idx) => (
+                                      <CardSlip
+                                        key={card.id}
+                                        card={card}
+                                        tilt={[-1.5, 1, 0, 1.5, -1][idx % 5]}
+                                        actions={
+                                          <>
+                                            {card.status !== "REVOKED" ? (
+                                              <MarkCardSoldDialog card={card} onUpdated={handleSoldUpdated} />
+                                            ) : null}
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              disabled={busyId === card.id}
+                                              className="shrink-0 text-akosi-muted-fg hover:text-akosi-fg"
+                                              onClick={() => toggleRevoke(card)}
+                                            >
+                                              {card.status === "REVOKED" ? "Restore" : "Revoke"}
+                                            </Button>
+                                            {card.status === "REVOKED" ? (
+                                              <DeleteCardPermanentlyButton card={card} onDeleted={handleCardDeleted} />
+                                            ) : null}
+                                          </>
+                                        }
+                                      />
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                                    {state.cards.map((card) => (
+                                      <CardRow
+                                        key={card.id}
+                                        card={card}
+                                        busy={busyId === card.id}
+                                        onToggleRevoke={toggleRevoke}
+                                        onSoldUpdated={handleSoldUpdated}
+                                        onDeleted={handleCardDeleted}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
                                 {state.nextCursor ? (
                                   <div className="flex justify-center pt-1">
                                     <Button

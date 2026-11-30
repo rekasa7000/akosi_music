@@ -59,7 +59,7 @@ export function DashShell({
 
   const accountChip = (
     <div className="flex items-center gap-2.5 rounded-full border border-akosi-fg/10 bg-akosi-surface py-1 pr-3 pl-1">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-akosi-accent to-akosi-accent-2 text-xs font-medium text-white">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-akosi-accent font-display text-[11px] font-bold text-white">
         {initials}
       </div>
       <span className="min-w-0 truncate text-sm text-akosi-fg">{accountLabel}</span>

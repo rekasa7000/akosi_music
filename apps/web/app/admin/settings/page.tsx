@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import * as api from "@/lib/admin-api";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { PageHeader } from "@/components/dash/page-header";
+import { StatusStamp } from "@/components/dash/status-stamp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,11 +99,15 @@ export default function SettingsPage() {
 
   return (
     <AdminShell>
-      <div className="px-8 py-10">
-        <div className="mb-8 border-b-2 border-akosi-fg/10 pb-8">
-          <h1 className="font-display text-3xl font-bold">Settings</h1>
-          <p className="mt-1 text-sm text-akosi-muted-fg">Manage your admin account.</p>
-        </div>
+      <div className="px-4 py-6 sm:px-8 sm:py-10">
+        {/* The one hare surface on this page; everything below is ke. */}
+        <PageHeader
+          eyebrow="akosi admin"
+          title="settings"
+          word="account"
+          description="Manage your admin account."
+          className="mb-8"
+        />
 
         {!me ? (
           <p className="text-sm text-akosi-muted-fg">Loading…</p>
@@ -109,16 +115,14 @@ export default function SettingsPage() {
           <div className="max-w-xl space-y-8">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="relative overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface p-5">
-                <div className="absolute inset-x-0 top-0 h-1.5 bg-akosi-accent" />
-                <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-akosi-accent/15 text-akosi-accent">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border-2 border-akosi-fg/10 text-akosi-muted-fg">
                   <MailIcon className="size-5" />
                 </div>
                 <p className="truncate font-display text-lg font-bold text-akosi-fg">{me.email}</p>
                 <p className="mt-0.5 text-sm font-medium text-akosi-muted-fg">Admin email</p>
               </div>
               <div className="relative overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface p-5">
-                <div className="absolute inset-x-0 top-0 h-1.5 bg-akosi-accent-2" />
-                <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-akosi-accent-2/15 text-akosi-accent-2">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border-2 border-akosi-fg/10 text-akosi-muted-fg">
                   <ClockIcon className="size-5" />
                 </div>
                 <p className="font-display text-lg font-bold text-akosi-fg">{formatDate(me.passwordSetAt)}</p>
@@ -128,7 +132,7 @@ export default function SettingsPage() {
 
             <div className="overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface">
               <div className="flex items-center gap-3 border-b-2 border-akosi-fg/10 px-6 py-5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-akosi-accent/15 text-akosi-accent">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-akosi-fg/10 text-akosi-muted-fg">
                   <KeyRoundIcon className="size-4.5" />
                 </div>
                 <div>
@@ -187,7 +191,7 @@ export default function SettingsPage() {
                   </div>
                 ) : null}
                 {success ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-start gap-2 rounded-lg border-2 border-akosi-fg/15 bg-akosi-bg px-4 py-3 text-sm text-akosi-fg [&>svg]:text-akosi-accent">
                     <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
                     Password updated.
                   </div>
@@ -207,7 +211,7 @@ export default function SettingsPage() {
 
             <div className="overflow-hidden rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface">
               <div className="flex items-center gap-3 border-b-2 border-akosi-fg/10 px-6 py-5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-akosi-accent/15 text-akosi-accent">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-akosi-fg/10 text-akosi-muted-fg">
                   <UsersIcon className="size-4.5" />
                 </div>
                 <div>
@@ -231,16 +235,9 @@ export default function SettingsPage() {
                           {a.isSelf ? <span className="text-akosi-muted-fg"> (you)</span> : null}
                         </p>
                       </div>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
-                          a.status === "ACTIVE"
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                            : "bg-akosi-fg/10 text-akosi-muted-fg",
-                        )}
-                      >
+                      <StatusStamp tone={a.status === "ACTIVE" ? "accent" : "accent-2"} rotate={false}>
                         {a.status === "ACTIVE" ? "Active" : "Pending setup"}
-                      </span>
+                      </StatusStamp>
                     </div>
                   ))
                 )}
@@ -279,7 +276,7 @@ export default function SettingsPage() {
                 </div>
               ) : null}
               {inviteSuccess ? (
-                <div className="mx-6 mb-5 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+                <div className="mx-6 mb-5 flex items-start gap-2 rounded-lg border-2 border-akosi-fg/15 bg-akosi-bg px-4 py-3 text-sm text-akosi-fg [&>svg]:text-akosi-accent">
                   <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
                   {inviteSuccess}
                 </div>

@@ -11,17 +11,9 @@ import { StatusStamp } from "@/components/dash/status-stamp";
 import { NewArtistDialog } from "@/components/admin/catalog/new-artist-dialog";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { Input } from "@/components/ui/input";
-import { FOIL_SWEEPS } from "@/lib/foil-sweeps";
+import { SWEEPS } from "@/lib/foil-sweeps";
+import { Crest, suiteFor } from "@/components/kazari";
 import { cn } from "@/lib/utils";
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -73,6 +65,7 @@ export default function ArtistsPage() {
           title="artists"
           word="roster"
           description="The roster — browse each artist's releases, tracks, and portal account."
+          meta={artists ? `${artists.length} ${archived ? "archived" : "active"}` : undefined}
           actions={
             !archived && artists ? (
               <NewArtistDialog
@@ -143,7 +136,7 @@ export default function ArtistsPage() {
                   key={artist.id}
                   href={`/admin/artists/${artist.id}`}
                   className={cn(
-                    "group akosi-rise relative overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/40 hover:shadow-[0_20px_40px_-24px] hover:shadow-akosi-accent/40 lg:hover:rotate-0",
+                    "group akosi-rise relative overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface transition-all duration-300 hover:-translate-y-1 hover:border-akosi-accent-2/50 hover:shadow-[6px_6px_0_0_var(--akosi-plum-shadow)] lg:hover:rotate-0",
                     idx % 2 === 0 ? "lg:-rotate-1" : "lg:rotate-1",
                     artist.deletedAt && "opacity-60",
                   )}
@@ -180,7 +173,7 @@ export default function ArtistsPage() {
                       the sweep instead of the browser's broken-image glyph. */}
                   <div
                     className="relative h-24 overflow-hidden"
-                    style={{ background: FOIL_SWEEPS[idx % FOIL_SWEEPS.length] }}
+                    style={{ background: SWEEPS[suiteFor(artist.id).sweep] }}
                   >
                     {artist.coverImageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -196,13 +189,24 @@ export default function ArtistsPage() {
                     <div aria-hidden="true" className="akosi-foil-shine pointer-events-none absolute inset-0" />
                   </div>
                   <div className="relative px-5 pb-5">
-                    <div className="-mt-8 flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-akosi-accent to-akosi-accent-2 text-base font-medium text-white ring-4 ring-akosi-surface">
+                    {/* The artist's crest, stamped over the band's edge; their
+                        photo (when there is one) sits behind it. */}
+                    <div className="relative -mt-8 flex items-end gap-2">
                       {artist.profileImageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={artist.profileImageUrl} alt="" className="size-full object-cover" />
-                      ) : (
-                        initials(artist.name)
-                      )}
+                        <img
+                          src={artist.profileImageUrl}
+                          alt=""
+                          className="size-16 rounded-full object-cover ring-4 ring-akosi-surface"
+                        />
+                      ) : null}
+                      <Crest
+                        name={artist.name}
+                        artistId={artist.id}
+                        size={artist.profileImageUrl ? 32 : 64}
+                        label={false}
+                        className="ring-4 ring-akosi-surface"
+                      />
                     </div>
                     <div className="mt-3 flex items-center gap-2">
                       <p className="min-w-0 truncate font-display text-lg font-semibold group-hover:text-akosi-accent-2">

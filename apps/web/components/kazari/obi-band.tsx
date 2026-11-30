@@ -47,7 +47,7 @@ export function ObiBand({
   return (
     <div
       className={cn(
-        "absolute inset-x-0 bottom-[14%] z-10 border-y-2",
+        "absolute inset-x-0 bottom-[14%] z-10 border-y-2 text-left",
         ink.fill,
         ink.text,
         ink.rule,

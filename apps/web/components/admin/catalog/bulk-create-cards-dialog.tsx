@@ -141,7 +141,7 @@ export function BulkCreateCardsDialog({
             </DialogHeader>
             <div className="max-h-72 space-y-3 overflow-y-auto">
               {result.created.length > 0 ? (
-                <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+                <div className="flex items-start gap-2 rounded-lg border-2 border-akosi-fg/15 bg-akosi-bg p-3 text-sm text-akosi-fg [&>svg]:text-akosi-accent">
                   <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
                   <p>
                     {result.created.length} card{result.created.length === 1 ? "" : "s"} provisioned for{" "}

@@ -115,13 +115,10 @@ function FeedbackRow({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border-2 bg-akosi-surface py-4 pr-4 pl-5 sm:pr-5 sm:pl-6",
-        resolved ? "border-akosi-fg/15" : "border-akosi-accent-2/30",
+        "relative overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface px-4 py-4 sm:px-5",
+        resolved && "opacity-75",
       )}
     >
-      <div
-        className={cn("absolute inset-y-0 left-0 w-1.5", resolved ? "bg-akosi-fg/20" : "bg-akosi-accent-2")}
-      />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

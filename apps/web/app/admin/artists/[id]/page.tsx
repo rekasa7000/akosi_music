@@ -15,7 +15,6 @@ import {
 import { useRouter } from "next/navigation";
 import * as api from "@/lib/admin-api";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
 import { TrackPlayer } from "@/components/admin/track-player";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
+import { StatusStamp, type StampTone } from "@/components/dash/status-stamp";
+import { Crest, ReleaseSlip, catalogCode } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 function StatChip({
@@ -77,6 +78,14 @@ const ACCOUNT_STATUS_LABEL: Record<api.ArtistAccountStatus, string> = {
   ACTIVE: "Active",
 };
 
+// Same stamp language as card and track status: solid = done,
+// dashed = waiting, muted = nothing yet.
+const ACCOUNT_STATUS_TONE: Record<api.ArtistAccountStatus, StampTone> = {
+  NONE: "muted",
+  PENDING: "accent-2",
+  ACTIVE: "accent",
+};
+
 // One backend action (POST /admin/artists/:id/invite) covers invite,
 // resend, and portal-password-reset — this panel just picks the label
 // based on the artist's current accountStatus.
@@ -121,12 +130,12 @@ function PortalAccessPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-akosi-fg/10 bg-akosi-surface p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium tracking-wide text-akosi-muted-fg uppercase">Portal access</p>
-        <Badge variant="outline" className="border-akosi-fg/15 text-akosi-muted-fg">
+    <div className="space-y-3 rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-display text-base font-semibold">Portal access</p>
+        <StatusStamp tone={ACCOUNT_STATUS_TONE[artist.accountStatus]} rotate={false}>
           {ACCOUNT_STATUS_LABEL[artist.accountStatus]}
-        </Badge>
+        </StatusStamp>
       </div>
       <form onSubmit={handleInvite} className="space-y-2">
         <Label htmlFor="artist-portal-email" className="sr-only">
@@ -206,7 +215,7 @@ export default function ArtistDetailPage() {
       ) : !artist ? (
         <p className="p-8 text-sm text-akosi-muted-fg">Loading…</p>
       ) : (
-        <div className="px-8 py-10">
+        <div className="px-4 py-6 sm:px-8 sm:py-10">
           <div className="mb-6 flex items-center justify-between">
             <Link
               href="/admin/artists"
@@ -270,10 +279,17 @@ export default function ArtistDetailPage() {
 
           <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_20rem]">
             <div className="max-w-2xl">
-              <h1 className="font-display text-3xl font-semibold">{artist.name}</h1>
-              <p className="mt-1 text-sm text-akosi-muted-fg">{artist.slug}</p>
+              <div className="flex items-center gap-4">
+                <Crest name={artist.name} artistId={artist.id} size={64} />
+                <div className="min-w-0">
+                  <h1 className="font-display text-[clamp(2.25rem,6vw,3.5rem)] leading-[0.95] font-bold tracking-tight break-words lowercase">
+                    {artist.name}
+                  </h1>
+                  <p className="mt-1 font-mono text-xs tracking-wider text-akosi-muted-fg">{artist.slug}</p>
+                </div>
+              </div>
 
-              <div className="mt-4 flex flex-wrap gap-5">
+              <div className="mt-5 flex flex-wrap gap-5">
                 <StatChip icon={PlayIcon} value={artist.totalPlays} label="plays" />
                 <StatChip icon={DiscIcon} value={artist.releaseCount} label="releases" />
                 <StatChip icon={Music2Icon} value={artist.trackCount} label="tracks" />
@@ -299,8 +315,8 @@ export default function ArtistDetailPage() {
                 artist={artist}
                 onInvited={(patch) => setArtist({ ...artist, ...patch })}
               />
-              <div className="space-y-4 rounded-xl border border-akosi-fg/10 bg-akosi-surface p-5">
-                <p className="text-sm font-medium tracking-wide text-akosi-muted-fg uppercase">Links</p>
+              <div className="space-y-4 rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
+                <p className="font-display text-base font-semibold">Links</p>
                 <LinkField
                   id="artist-website"
                   label="Website"
@@ -335,6 +351,31 @@ export default function ArtistDetailPage() {
             </div>
           </div>
 
+          {artist.releases.length > 0 ? (
+            <section className="mt-12" aria-labelledby="artist-suite">
+              <h2 id="artist-suite" className="font-display text-2xl font-bold tracking-tight lowercase">
+                releases
+              </h2>
+              {/* The suite: every release in this artist's one print style. */}
+              <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(7rem,9rem))] gap-x-6 gap-y-8">
+                {artist.releases.map((release, i) => (
+                  <ReleaseSlip
+                    key={release.id}
+                    release={{
+                      ...release,
+                      artistId: artist.id,
+                      artistName: artist.name,
+                      trackCount: release.tracks.length,
+                    }}
+                    href={`/admin/releases/${release.id}`}
+                    tilt={[-1.5, 1, -0.5, 1.5][i % 4]}
+                    showArtist={false}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <div className="mt-12 space-y-8">
             {artist.releases.length === 0 ? (
               <p className="text-sm text-akosi-muted-fg">No releases yet.</p>
@@ -351,16 +392,19 @@ export default function ArtistDetailPage() {
                     >
                       {release.title}
                     </Link>
+                    <span className="font-mono text-xs tracking-wider text-akosi-muted-fg">
+                      {catalogCode(release.id)}
+                    </span>
                     {release.deletedAt ? (
-                      <Badge variant="outline" className="border-akosi-accent-2/30 text-akosi-accent-2">
+                      <StatusStamp tone="accent-2" rotate={false}>
                         Archived
-                      </Badge>
+                      </StatusStamp>
                     ) : null}
                   </div>
                   {release.tracks.length === 0 ? (
                     <p className="text-sm text-akosi-muted-fg">No tracks yet.</p>
                   ) : (
-                    <div className="overflow-hidden rounded-xl border border-akosi-fg/10 bg-akosi-surface">
+                    <div className="overflow-hidden rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface">
                       {release.tracks.map((track, i) => {
                         const isPlaying = playing?.trackId === track.id;
                         const isLoading = loadingTrackId === track.id;
@@ -369,7 +413,7 @@ export default function ArtistDetailPage() {
                             key={track.id}
                             className={cn(
                               "flex items-center gap-4 px-5 py-3",
-                              i !== 0 && "border-t border-akosi-fg/10",
+                              i !== 0 && "border-t-2 border-akosi-fg/10",
                               track.deletedAt && "opacity-60",
                             )}
                           >
@@ -377,8 +421,9 @@ export default function ArtistDetailPage() {
                               type="button"
                               onClick={() => handlePlay(track)}
                               disabled={isLoading}
+                              aria-label={isPlaying ? `Stop ${track.title}` : `Play ${track.title}`}
                               className={cn(
-                                "flex size-7 shrink-0 items-center justify-center rounded-full transition-colors",
+                                "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
                                 isPlaying
                                   ? "bg-akosi-accent text-white"
                                   : "bg-akosi-accent/10 text-akosi-accent-2 hover:bg-akosi-accent/20",
