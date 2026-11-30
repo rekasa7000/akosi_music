@@ -179,13 +179,13 @@ export default function AdminDashboardPage() {
                 // The collection strip: the latest releases as records, cover
                 // art banded by its obi — a swipeable row on phones, one even
                 // row from tablet up.
-                <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4 2xl:grid-cols-6">
+                <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pt-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 2xl:grid-cols-6">
                   {releases.slice(0, 6).map((release, idx) => (
                     <ReleaseTile
                       key={release.id}
                       release={release}
                       href={`/admin/releases/${release.id}`}
-                      className={cn("akosi-rise w-40 shrink-0 snap-start sm:w-auto", idx >= 4 && "lg:hidden 2xl:block")}
+                      className={cn("akosi-rise w-36 shrink-0 snap-start sm:w-auto", idx === 5 && "sm:hidden 2xl:block")}
                     />
                   ))}
                 </div>
