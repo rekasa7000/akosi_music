@@ -56,7 +56,7 @@ export function Slip({
         {/* Paper stacking: a hard plum copy of the slip lifted behind it. */}
         <div
           aria-hidden="true"
-          className="akosi-ticket absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl bg-[var(--akosi-plum-shadow)]"
+          className="akosi-ticket absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl bg-[var(--akosi-plum-shadow)] [--akosi-notch:1.2rem]"
         />
         <div
           className={cn(

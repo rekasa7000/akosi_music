@@ -290,7 +290,9 @@
 /* Ticket-stub edges — one punched notch per side, vertically centered,
    for card previews. Mask-based so it works over any foil sweep. */
 .akosi-ticket {
-  --notch: 0.625rem;
+  /* Override with --akosi-notch (e.g. a larger notch on a shadow
+     layer so the shadow never shows through the card's punch). */
+  --notch: var(--akosi-notch, 0.625rem);
   mask:
     radial-gradient(circle var(--notch) at left center, transparent 98%, black 100%) left / 51% 100%
       no-repeat,
