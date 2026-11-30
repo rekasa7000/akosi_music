@@ -81,7 +81,7 @@ export default function ArtistFansPage() {
             ) : (
               <>
                 {/* Semantic table from sm up — calm data zone. */}
-                <div className="hidden overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface sm:block">
+                <div className="relative hidden overflow-hidden rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface sm:block">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Card owners ranked by plays</caption>
                     <thead>

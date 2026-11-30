@@ -149,7 +149,10 @@ export function DashShell({
         </header>
 
         {/* pb clears the fixed tab bar on mobile. */}
-        <div className="min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">{children}</div>
+        {/* relative: the scroller is the containing block for anything
+            absolutely positioned inside a page (sr-only text included), so
+            nothing can escape to the document and stretch it past h-dvh. */}
+        <div className="relative min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">{children}</div>
       </div>
 
       {/* Mobile bottom tab bar: up to 4 destinations + More. */}

@@ -24,7 +24,7 @@ export function TrendChart({ data, title }: { data: TrendPoint[]; title: string 
   const hasAny = data.some((d) => d.plays > 0);
 
   return (
-    <div className="rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
+    <div className="relative rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-display text-base font-medium">{title}</p>
         <p className="text-xs text-akosi-muted-fg tabular-nums">peak {max.toLocaleString()}</p>
@@ -96,24 +96,28 @@ export function TrendChart({ data, title }: { data: TrendPoint[]; title: string 
         </div>
       )}
 
-      {/* Screen-reader table view of the same series. */}
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Plays</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.date}>
-              <th scope="row">{dayLabel(d.date)}</th>
-              <td>{d.plays}</td>
+      {/* Screen-reader table view of the same series. Hidden by a wrapping
+          div, not by sr-only on the table itself: browsers don't clip a
+          table's <caption> to the table's 1px box, so it painted through. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Plays</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">{dayLabel(d.date)}</th>
+                <td>{d.plays}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

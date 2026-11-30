@@ -208,7 +208,7 @@ function CardLedger({
 }) {
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface sm:block">
+      <div className="relative hidden overflow-x-auto rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface sm:block">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Cards in this group</caption>
           <thead>
