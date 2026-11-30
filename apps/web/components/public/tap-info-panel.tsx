@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { PublicArtistInfo } from "@/lib/public-api";
 import { AkosiWordmark } from "@/components/admin/wordmark";
+import { Crest } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 function SocialPill({ href, label }: { href: string | null; label: string }) {
@@ -13,7 +14,7 @@ function SocialPill({ href, label }: { href: string | null; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="text-sm font-medium text-akosi-accent-2 transition-colors hover:text-akosi-accent"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-akosi-accent-2 transition-colors hover:text-akosi-accent"
     >
       {label}
     </a>
@@ -36,14 +37,14 @@ export function TapInfoPanel({
 
   return (
     <div className="px-5 py-6">
-      <div className="inline-flex rounded-full border border-akosi-fg/15 bg-akosi-surface p-1">
+      <div className="inline-flex rounded-full border-2 border-akosi-fg/15 bg-akosi-surface p-1">
         {(["artist", "lyrics"] as const).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
             className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+              "min-h-11 rounded-full px-5 py-2 text-sm font-medium transition-colors",
               tab === t ? "bg-akosi-accent text-white" : "text-akosi-muted-fg hover:text-akosi-fg",
             )}
           >
@@ -59,11 +60,24 @@ export function TapInfoPanel({
               About the Artist
             </p>
             <div className="flex gap-4">
-              <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-linear-to-br from-akosi-accent/30 to-akosi-accent-2/30">
+              {/* The artist's photo when there is one, their crest stamped
+                  on its corner; the crest alone stands in otherwise. */}
+              <div className="relative size-20 shrink-0">
                 {artist.profileImageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={artist.profileImageUrl} alt="" className="size-full object-cover" />
-                ) : null}
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={artist.profileImageUrl} alt="" className="size-full rounded-xl object-cover" />
+                    <Crest
+                      name={artist.name}
+                      artistId={artist.id}
+                      size={28}
+                      label={false}
+                      className="absolute -right-2 -bottom-2 ring-2 ring-akosi-bg"
+                    />
+                  </>
+                ) : (
+                  <Crest name={artist.name} artistId={artist.id} size={80} label={false} />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-sm text-akosi-muted-fg">ako si</p>
@@ -89,7 +103,7 @@ export function TapInfoPanel({
               </p>
               <Link
                 href="/"
-                className="mt-4 inline-flex items-center rounded-full bg-akosi-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-akosi-accent-2"
+                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-akosi-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-akosi-accent-2"
               >
                 Learn More
               </Link>
@@ -113,14 +127,14 @@ export function TapInfoPanel({
           <Link
             href={`/report${feedbackQuery}`}
             target="_blank"
-            className="rounded-full border border-akosi-fg/20 px-4 py-2 text-sm font-medium text-akosi-fg transition-colors hover:border-akosi-accent-2/40 hover:text-akosi-accent-2"
+            className="inline-flex min-h-11 items-center rounded-full border-2 border-akosi-fg/20 px-4 py-2 text-sm font-medium text-akosi-fg transition-colors hover:border-akosi-accent-2/40 hover:text-akosi-accent-2"
           >
             Error Form
           </Link>
           <Link
             href={`/feedback${feedbackQuery}`}
             target="_blank"
-            className="rounded-full border border-akosi-fg/20 px-4 py-2 text-sm font-medium text-akosi-fg transition-colors hover:border-akosi-accent-2/40 hover:text-akosi-accent-2"
+            className="inline-flex min-h-11 items-center rounded-full border-2 border-akosi-fg/20 px-4 py-2 text-sm font-medium text-akosi-fg transition-colors hover:border-akosi-accent-2/40 hover:text-akosi-accent-2"
           >
             Feedback Form
           </Link>
@@ -130,7 +144,7 @@ export function TapInfoPanel({
       <div className="mt-6 pb-4">
         <p className="font-display text-lg font-bold text-akosi-fg">Connect with us!</p>
         <p className="mt-1 text-sm text-akosi-muted-fg">Keep in touch and stay updated.</p>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-akosi-muted-fg">
+        <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-akosi-muted-fg [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center">
           <a href="#" className="hover:text-akosi-accent-2">
             Facebook
           </a>

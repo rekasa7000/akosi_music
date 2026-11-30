@@ -5,6 +5,10 @@ import { useParams } from "next/navigation";
 import { AlertTriangleIcon, KeyRoundIcon, LockIcon, MusicIcon, SmartphoneIcon } from "lucide-react";
 import * as api from "@/lib/public-api";
 import { AkosiWordmark } from "@/components/admin/wordmark";
+import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
+import { FoilCard } from "@/components/landing/foil-card";
+import { StatusStamp } from "@/components/dash/status-stamp";
+import { cn } from "@/lib/utils";
 import { NowPlayingHero } from "@/components/public/now-playing-hero";
 import { TapTracklist } from "@/components/public/tap-tracklist";
 import { TapInfoPanel } from "@/components/public/tap-info-panel";
@@ -39,11 +43,14 @@ function DesktopBlocked() {
   return (
     <div className="dark flex min-h-dvh flex-col items-center justify-center gap-4 bg-akosi-bg px-6 text-center font-sans">
       <AkosiWordmark size="lg" />
-      <div className="mt-4 flex size-14 items-center justify-center rounded-full bg-akosi-accent/15 text-akosi-accent-2">
-        <SmartphoneIcon className="size-6" strokeWidth={1.5} />
+      <div aria-hidden="true" className="relative mt-4 mb-6 w-52">
+        <FoilCard sweep="ember" rotate={-4} />
+        <span className="absolute -right-3 -bottom-3 flex size-12 items-center justify-center rounded-md border-2 border-akosi-fg/20 bg-akosi-surface text-akosi-accent-2">
+          <SmartphoneIcon className="size-5" strokeWidth={1.75} />
+        </span>
       </div>
       <div>
-        <h1 className="font-display text-xl font-semibold text-akosi-fg">Open this on your phone</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-akosi-fg lowercase">Open this on your phone</h1>
         <p className="mt-1.5 max-w-xs text-sm text-akosi-muted-fg">
           This page is the screen your card opens to — tap it with your phone to unlock the music.
         </p>
@@ -62,6 +69,19 @@ export default function TapLandingPage() {
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [playbackAttempt, setPlaybackAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [justUnlockedId, setJustUnlockedId] = useState<string | null>(null);
+
+  // Reset the previous track's playback in the same render that
+  // notices the target changed (not in the fetch effect below), the
+  // "adjusting state when a prop changes" pattern — no cascading
+  // effect re-render, and no frame of the old track's URL.
+  const playbackKey = `${nowPlayingId}:${playbackAttempt}`;
+  const [prevPlaybackKey, setPrevPlaybackKey] = useState(playbackKey);
+  if (playbackKey !== prevPlaybackKey) {
+    setPrevPlaybackKey(playbackKey);
+    setPlayback(null);
+    setPlaybackError(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -81,8 +101,6 @@ export default function TapLandingPage() {
   useEffect(() => {
     if (!nowPlayingId) return;
     let cancelled = false;
-    setPlayback(null);
-    setPlaybackError(null);
     api
       .getTrackPlayUrl(nowPlayingId)
       .then((p) => {
@@ -137,6 +155,7 @@ export default function TapLandingPage() {
       throw new api.PublicApiError("That serial is for a different release.");
     }
     setRelease(fresh);
+    setJustUnlockedId(redeemed.id);
     setNowPlayingId(redeemed.id);
   }
 
@@ -149,6 +168,7 @@ export default function TapLandingPage() {
   // showing this page-level header too would stack two logos on top
   // of each other.
   const showingHero = Boolean(playback && nowPlayingTrack);
+  const code = catalogCode(params.id);
 
   return (
     <div className="dark min-h-dvh bg-akosi-bg font-sans text-akosi-fg">
@@ -162,13 +182,17 @@ export default function TapLandingPage() {
       ) : null}
 
       {error ? (
-        <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="flex size-16 items-center justify-center rounded-full bg-akosi-accent-2/10 text-akosi-accent-2">
-            <AlertTriangleIcon className="size-7" strokeWidth={1.5} />
+        <div className="flex min-h-[70vh] flex-col items-center justify-center gap-6 px-6 text-center">
+          {/* A void card: the card itself, greyed, stamped as not working. */}
+          <div aria-hidden="true" className="relative w-56">
+            <FoilCard sweep="plum" rotate={-4} className="opacity-45 saturate-50" />
+            <StatusStamp tone="muted" className="absolute -right-3 -bottom-3 bg-akosi-bg text-sm">
+              <AlertTriangleIcon className="size-3.5" /> void
+            </StatusStamp>
           </div>
           <div>
-            <h1 className="font-display text-xl font-semibold">This card isn&apos;t working</h1>
-            <p className="mt-1 text-sm text-akosi-muted-fg">{error}</p>
+            <h1 className="font-display text-2xl font-bold tracking-tight lowercase">This card isn&apos;t working</h1>
+            <p className="mt-1.5 text-sm text-akosi-muted-fg">{error}</p>
           </div>
         </div>
       ) : !release ? (
@@ -177,27 +201,27 @@ export default function TapLandingPage() {
         </div>
       ) : release.sealed ? (
         // Nothing identifying is known yet — no artist, no title, no
-        // cover, not even track names. Just the lock and the one way
-        // through it.
-        <div className="px-5 pt-5">
-          <div className="flex aspect-square w-full flex-col items-center justify-center gap-4 rounded-2xl bg-linear-to-br from-akosi-accent/20 to-akosi-accent-2/20 text-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-akosi-bg/80 text-akosi-fg/70">
-              <LockIcon className="size-7" strokeWidth={1.5} />
+        // cover, not even track names. Just the card, its band printed
+        // "sealed", and the one way through it.
+        <div className="px-5 pt-4">
+          <div className="@container relative flex aspect-square w-full justify-center overflow-hidden rounded-2xl border-2 border-akosi-fg/10 bg-akosi-surface pt-[11%]">
+            <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
+            <div className="akosi-reveal relative w-[78%]">
+              <FoilCard sweep="ember" rotate={-4}>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="flex size-14 items-center justify-center rounded-full border-2 border-white/40 bg-black/45 text-white">
+                    <LockIcon className="size-6" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                </div>
+              </FoilCard>
             </div>
-            <p className="max-w-[16rem] text-sm text-akosi-muted-fg">
-              {release.trackCount} track{release.trackCount === 1 ? "" : "s"} on this card — yours to unlock.
-            </p>
+            <ObiBand title="sealed" code={code} status="tap to unlock" tone="fg" size="lg" className="bottom-[8%]" />
           </div>
+          <p className="mt-4 text-center text-sm text-akosi-muted-fg">
+            {release.trackCount} track{release.trackCount === 1 ? "" : "s"} on this card — yours to unlock.
+          </p>
 
-          <div className="mt-6 rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface p-5">
-            <p className="font-display text-base font-semibold text-akosi-fg">Enter your card&apos;s serial</p>
-            <p className="mt-1 text-sm text-akosi-muted-fg">
-              Type the code printed on your physical card to unlock its track.
-            </p>
-            <div className="mt-4">
-              <TrackCodeForm onUnlocked={handleUnlocked} />
-            </div>
-          </div>
+          <SerialPanel onUnlocked={handleUnlocked} />
         </div>
       ) : (
         <>
@@ -208,7 +232,10 @@ export default function TapLandingPage() {
               mediaType={playback.mediaType}
               title={nowPlayingTrack.title}
               artistName={release.artist.name}
+              artistId={release.artist.id}
+              releaseId={release.id}
               coverUrl={nowPlayingTrack.coverUrl}
+              justUnlocked={justUnlockedId === nowPlayingTrack.id}
               onPrev={() => prevIndex >= 0 && setNowPlayingId(tracks[prevIndex].id)}
               onNext={() => nextIndex >= 0 && setNowPlayingId(tracks[nextIndex].id)}
               hasPrev={prevIndex >= 0}
@@ -219,51 +246,55 @@ export default function TapLandingPage() {
               }}
             />
           ) : (
-            <div className="px-5 pt-5">
-              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-akosi-accent/20 to-akosi-accent-2/20">
+            <div className="px-5 pt-4">
+              {/* The release, banded: cover art with its obi laid across
+                  it. The seal stamps "yours" on the now-playing hero, once
+                  playback is real — not before. */}
+              <div className="@container relative aspect-square w-full overflow-hidden rounded-2xl bg-linear-to-br from-akosi-accent/20 to-akosi-accent-2/20">
                 {release.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={release.coverUrl} alt="" className="size-full object-cover opacity-30 blur-sm" />
+                  <img
+                    src={release.coverUrl}
+                    alt=""
+                    className={cn("size-full object-cover", !nowPlayingId && "opacity-60")}
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center text-akosi-fg/40">
+                    <MusicIcon className="size-16" strokeWidth={1} aria-hidden="true" />
+                  </div>
+                )}
+                {!nowPlayingId ? (
+                  <div className="absolute top-[7%] right-[6%] flex size-12 items-center justify-center rounded-full bg-akosi-bg/85 text-akosi-fg/80">
+                    <KeyRoundIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
                 ) : null}
-                <div className="absolute flex size-16 items-center justify-center rounded-full bg-akosi-bg/80 text-akosi-fg/70">
-                  {nowPlayingId ? (
-                    <MusicIcon className="size-7" strokeWidth={1.5} />
-                  ) : (
-                    <KeyRoundIcon className="size-7" strokeWidth={1.5} />
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-5 text-center">
-                <p className="truncate text-lg font-semibold text-akosi-fg">{release.title}</p>
-                <p className="mt-0.5 truncate text-sm text-akosi-muted-fg">{release.artistName}</p>
+                <ObiBand
+                  as="h1"
+                  title={release.title}
+                  code={code}
+                  status={release.artistName}
+                  tone={suiteFor(release.artist.id).tone}
+                  size="lg"
+                  lead={<Crest name={release.artist.name} artistId={release.artist.id} size={36} tone={suiteFor(release.artist.id).tone === "fg" ? "accent" : "fg"} label={false} />}
+                  className="-inset-x-px bottom-[9%]"
+                />
               </div>
 
               {!nowPlayingId ? (
-                <div className="mt-6 rounded-xl border-2 border-akosi-fg/10 bg-akosi-surface p-5">
-                  <p className="font-display text-base font-semibold text-akosi-fg">
-                    Enter your card&apos;s serial
-                  </p>
-                  <p className="mt-1 text-sm text-akosi-muted-fg">
-                    Type the code printed on your physical card to unlock its track.
-                  </p>
-                  <div className="mt-4">
-                    <TrackCodeForm onUnlocked={handleUnlocked} />
-                  </div>
-                </div>
+                <SerialPanel onUnlocked={handleUnlocked} />
               ) : playbackError ? (
-                <div className="mt-6 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <div role="alert" className="mt-6 flex flex-col items-center justify-center gap-1 px-6 text-center">
                   <p className="text-sm text-akosi-accent-2">{playbackError}</p>
                   <button
                     type="button"
                     onClick={() => setPlaybackAttempt((n) => n + 1)}
-                    className="text-xs font-medium text-akosi-fg underline underline-offset-2"
+                    className="min-h-11 px-4 text-sm font-medium text-akosi-fg underline underline-offset-4"
                   >
                     Try again
                   </button>
                 </div>
               ) : (
-                <div className="mt-6 flex items-center justify-center">
+                <div className="mt-6 flex items-center justify-center" role="status">
                   <p className="text-sm text-akosi-muted-fg">Loading…</p>
                 </div>
               )}
@@ -291,6 +322,22 @@ export default function TapLandingPage() {
           ) : null}
         </>
       )}
+    </div>
+  );
+}
+
+// The serial form is a ke surface: a plain panel, legible input, one
+// action. Shared by the sealed and the unsealed-but-not-chosen states.
+function SerialPanel({ onUnlocked }: { onUnlocked: (track: api.RedeemedTrack) => Promise<void> }) {
+  return (
+    <div className="mt-6 rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
+      <p className="font-display text-base font-semibold text-akosi-fg">Enter your card&apos;s serial</p>
+      <p className="mt-1 text-sm text-akosi-muted-fg">
+        Type the code printed on your physical card to unlock its track.
+      </p>
+      <div className="mt-4">
+        <TrackCodeForm onUnlocked={onUnlocked} />
+      </div>
     </div>
   );
 }

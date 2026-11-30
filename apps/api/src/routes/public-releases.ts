@@ -23,6 +23,9 @@ const PublicTrack = Type.Object({
 });
 
 const PublicArtistInfo = Type.Object({
+  // Only ever sent unsealed (after a card from this release was
+  // redeemed) — it keys the artist's crest and matched print style.
+  id: Type.String(),
   name: Type.String(),
   bio: Type.Union([Type.String(), Type.Null()]),
   profileImageUrl: Type.Union([Type.String(), Type.Null()]),
@@ -147,6 +150,7 @@ export async function publicReleaseRoutes(app: FastifyInstance) {
         releasedAt: release.releasedAt?.toISOString() ?? null,
         coverUrl: await resolveCoverUrl(release.coverImageKey),
         artist: {
+          id: release.artist.id,
           name: release.artist.name,
           bio: release.artist.bio,
           profileImageUrl: await resolveCoverUrl(release.artist.profileImageKey),

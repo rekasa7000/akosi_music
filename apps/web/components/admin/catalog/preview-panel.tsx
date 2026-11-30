@@ -35,12 +35,17 @@ type PlayResponse = {
 export function PreviewPanel({
   title,
   artistName,
+  artistId,
+  releaseId,
   coverUrl,
   tracks,
   getTrackPlayUrl,
 }: {
   title: string;
   artistName: string;
+  // Print the same crest, band ink, and catalog code a fan sees.
+  artistId?: string;
+  releaseId?: string;
   coverUrl: string | null;
   tracks: PreviewTrack[];
   getTrackPlayUrl: (id: string) => Promise<PlayResponse>;
@@ -114,6 +119,8 @@ export function PreviewPanel({
                 mediaType={playback.mediaType}
                 title={playback.title}
                 artistName={playback.artistName}
+                artistId={artistId}
+                releaseId={releaseId}
                 coverUrl={playback.coverUrl}
                 onPrev={() => playAt(currentIndex - 1)}
                 onNext={() => playAt(currentIndex + 1)}

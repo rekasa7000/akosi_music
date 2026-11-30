@@ -75,7 +75,7 @@ async function main() {
   // bucket was wiped between runs) using the app's own
   // presign-PUT-then-promote path — the same two network calls the
   // real admin upload flow makes, not a shortcut.
-  const key = generateUploadKey("track-audio");
+  const key = generateUploadKey("track-audio", "audio/wav");
   const uploadUrl = await createPresignedUploadUrl({ bucket: RAW_BUCKET, key, contentType: "audio/wav" });
   const wav = makeSilentWav();
   const putRes = await fetch(uploadUrl, {

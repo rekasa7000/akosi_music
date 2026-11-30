@@ -4,6 +4,7 @@ import { useState } from "react";
 import { KeyRoundIcon, LockIcon, PauseIcon, PlayIcon } from "lucide-react";
 import * as api from "@/lib/public-api";
 import { TrackCodeForm } from "@/components/public/track-code-form";
+import { Seal } from "@/components/kazari";
 import { cn } from "@/lib/utils";
 
 export function TapTracklist({
@@ -18,6 +19,9 @@ export function TapTracklist({
   onUnlocked: (track: api.RedeemedTrack) => void | Promise<void>;
 }) {
   const [enteringCodeFor, setEnteringCodeFor] = useState<string | null>(null);
+  // Only a mixed list needs ownership marked per row — when every
+  // track is unlocked, a seal on each would say nothing.
+  const mixed = tracks.some((t) => t.locked) && tracks.some((t) => !t.locked);
 
   return (
     <div className="divide-y divide-akosi-fg/10">
@@ -32,7 +36,7 @@ export function TapTracklist({
                   ? setEnteringCodeFor(enteringCodeFor === track.id ? null : track.id)
                   : onSelect(track)
               }
-              className="flex w-full items-center gap-3 px-5 py-3.5 text-left"
+              className="flex min-h-14 w-full items-center gap-3 px-5 py-3.5 text-left"
             >
               <span
                 className={cn(
@@ -55,10 +59,15 @@ export function TapTracklist({
                   <LockIcon className="size-3.5" />
                   <KeyRoundIcon className="size-3.5" />
                 </span>
-              ) : isCurrent ? (
-                <PauseIcon className="size-4 shrink-0 text-akosi-accent-2" fill="currentColor" />
               ) : (
-                <PlayIcon className="size-4 shrink-0 text-akosi-muted-fg" />
+                <span className="flex shrink-0 items-center gap-2.5">
+                  {mixed ? <Seal label="yours" rotate={false} /> : null}
+                  {isCurrent ? (
+                    <PauseIcon className="size-4 text-akosi-accent-2" fill="currentColor" />
+                  ) : (
+                    <PlayIcon className="size-4 text-akosi-muted-fg" />
+                  )}
+                </span>
               )}
             </button>
 

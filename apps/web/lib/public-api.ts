@@ -22,6 +22,7 @@ export type PublicTrack = {
 };
 
 export type PublicArtistInfo = {
+  id: string;
   name: string;
   bio: string | null;
   profileImageUrl: string | null;

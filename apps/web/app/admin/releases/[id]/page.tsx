@@ -335,6 +335,8 @@ export default function ReleaseDetailPage() {
           <PreviewPanel
             title={release.title}
             artistName={artist?.name ?? ""}
+            artistId={release.artistId}
+            releaseId={release.id}
             coverUrl={release.coverUrl}
             tracks={release.tracks}
             getTrackPlayUrl={api.getTrackPlayUrl}

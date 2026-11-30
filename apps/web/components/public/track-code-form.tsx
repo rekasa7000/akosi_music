@@ -32,24 +32,27 @@ export function TrackCodeForm({
   }
 
   return (
-    <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+    <form className="flex flex-wrap items-center gap-2" onSubmit={handleSubmit}>
       <Input
         value={uid}
         onChange={(e) => setUid(e.target.value)}
         placeholder="Card code"
         autoFocus
         required
-        className="h-8 w-36 font-mono text-sm"
+        className="h-11 min-w-0 flex-1 basis-36 font-mono text-base tracking-wider uppercase placeholder:tracking-normal placeholder:normal-case"
       />
       <Button
         type="submit"
-        size="sm"
         disabled={busy}
-        className="bg-akosi-accent! text-white! hover:bg-akosi-accent-2! disabled:opacity-60"
+        className="h-11 bg-akosi-accent! px-5 text-white! hover:bg-akosi-accent-2! disabled:opacity-60"
       >
         {busy ? "Checking…" : "Unlock"}
       </Button>
-      {error ? <span className="text-xs text-akosi-accent-2">{error}</span> : null}
+      {error ? (
+        <span role="alert" className="basis-full text-sm text-akosi-accent-2">
+          {error}
+        </span>
+      ) : null}
     </form>
   );
 }
