@@ -39,15 +39,19 @@ export function StatusStamp({
   rotate?: boolean;
   className?: string;
 }) {
+  // A solid seal-red stamp on a hare surface is pressed in ink: the red
+  // is a masked layer under the lettering. Table rows stay flat.
+  const inked = tone === "accent" && rotate;
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-md border-2 px-1.5 py-0.5 font-display text-[11px] leading-4 font-bold tracking-wide uppercase",
-        TONES[tone],
+        inked ? "relative isolate border-transparent text-white" : TONES[tone],
         rotate && "-rotate-2",
         className,
       )}
     >
+      {inked ? <span aria-hidden="true" className="akosi-ink absolute -inset-0.5 -z-10 bg-akosi-accent" /> : null}
       {children}
     </span>
   );

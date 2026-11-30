@@ -33,6 +33,7 @@ export function FoilCard({
       style={{ background: SWEEPS[sweep], transform: rotate ? `rotate(${rotate}deg)` : undefined }}
     >
       <div className="absolute inset-0 rounded-[1.25rem] bg-linear-to-br from-white/35 via-transparent to-black/10 shadow-[inset_0_2px_0_rgba(255,255,255,0.25)]" />
+      <div aria-hidden="true" className="akosi-foil-grain pointer-events-none absolute inset-0 rounded-[1.25rem]" />
       <div className="absolute top-[14%] left-[8%] h-[16%] w-[15%] rounded-[0.3rem] bg-black/25 ring-1 ring-white/30" />
       <NfcIcon className="absolute top-[14%] right-[8%] size-[13%] text-white/80" strokeWidth={1.75} />
       <span

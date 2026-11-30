@@ -36,13 +36,19 @@ export function Seal({
   return (
     <span
       className={cn(
-        "akosi-seal relative inline-flex shrink-0 items-center justify-center border-2 border-akosi-accent bg-akosi-accent text-center font-display leading-none font-bold tracking-wide text-white uppercase",
+        "akosi-seal relative inline-flex shrink-0 items-center justify-center text-center font-display leading-none font-bold tracking-wide text-white uppercase",
+        // Hare: the ink is a masked layer below (pressed, ragged). Ke:
+        // a flat, hard-edged block.
+        rotate ? "isolate" : "border-2 border-akosi-accent bg-akosi-accent",
         SIZES[size],
         rotate && (size === "sm" ? "-rotate-2" : "-rotate-6"),
         stampIn && "akosi-stamp-in",
         className,
       )}
     >
+      {rotate ? (
+        <span aria-hidden="true" className="akosi-ink absolute inset-0 -z-10 bg-akosi-accent" />
+      ) : null}
       {size === "sm" ? null : (
         <span
           aria-hidden="true"

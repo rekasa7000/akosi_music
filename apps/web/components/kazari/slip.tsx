@@ -100,7 +100,10 @@ export function Slip({
           style={sweep ? { background: SWEEPS[sweep] } : undefined}
         >
           {sweep ? (
-            <div aria-hidden="true" className="akosi-foil-shine pointer-events-none absolute inset-0" />
+            <>
+              <div aria-hidden="true" className="akosi-foil-grain pointer-events-none absolute inset-0" />
+              <div aria-hidden="true" className="akosi-foil-shine pointer-events-none absolute inset-0" />
+            </>
           ) : null}
           {head ? (
             <div className="absolute inset-x-0 top-[5%] flex justify-center">{head}</div>

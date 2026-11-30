@@ -227,17 +227,56 @@
    ONLY — data zones (tables, forms, charts, settings) stay clean:
    no grain, no tilt, no gradients behind text. */
 
-/* Film-grain overlay for page headers and empty states. Pure SVG
-   turbulence, no asset; decorative, so pair with aria-hidden and
-   pointer-events-none in markup. */
+/* Paper overlay for hare surfaces (headers, hero, empty states, auth,
+   the sealed card's sleeve): a real cotton-paper fiber tile
+   (/textures/paper.webp) in soft-light, with the fine SVG turbulence
+   grain layered on top. Decorative — pair with aria-hidden and
+   pointer-events-none, and keep it off ke surfaces. */
 .akosi-grain {
+  background-image: url("/textures/paper.webp");
+  background-size: 384px 384px;
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+.akosi-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
-  opacity: 0.07;
   mix-blend-mode: overlay;
+  opacity: 0.12;
 }
 .dark .akosi-grain {
-  opacity: 0.12;
+  opacity: 0.9;
+}
+.dark .akosi-grain::after {
+  opacity: 0.16;
+}
+
+/* Foil grain: brushed metallic tooth (/textures/foil-grain.webp) laid
+   over a foil sweep in overlay, so the gradient reads as stamped foil
+   rather than a flat screen gradient. Foil surfaces only (FoilCard,
+   HeroStatTile, swept slips). */
+.akosi-foil-grain {
+  background-image: url("/textures/foil-grain.webp");
+  background-size: 256px 256px;
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+/* Seal ink: an alpha mask of a real hand-pressed seal impression
+   (/textures/seal-ink.png) — ragged edges, voids where the ink didn't
+   take. Masks only the ink layer of a seal or accent stamp on hare
+   surfaces; the lettering stays crisp above it. Flat (ke) seals in
+   table rows never use it. */
+.akosi-ink {
+  -webkit-mask-image: url("/textures/seal-ink.png");
+  mask-image: url("/textures/seal-ink.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 /* Foil shimmer — a light band that sweeps across on hover/focus.

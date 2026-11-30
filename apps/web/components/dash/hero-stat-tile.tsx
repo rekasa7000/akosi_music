@@ -56,6 +56,7 @@ export function HeroStatTile({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/45 via-black/20 to-transparent"
       />
+      <div aria-hidden="true" className="akosi-foil-grain pointer-events-none absolute inset-0" />
       <div
         aria-hidden="true"
         className="akosi-foil-shine pointer-events-none absolute inset-0"
