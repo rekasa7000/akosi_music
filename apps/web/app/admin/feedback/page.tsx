@@ -28,6 +28,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 type TypeFilter = "ALL" | api.FeedbackType;
 type ResolvedFilter = "UNRESOLVED" | "RESOLVED" | "ALL";
@@ -234,6 +235,16 @@ export default function FeedbackPage() {
           title="feedback"
           word="inbox"
           description="Error reports and feedback fans send from the tap-landing page."
+          // Facts for the current filter: how many, split by type.
+          meta={
+            items
+              ? [
+                  plural(items.length, "note"),
+                  plural(items.filter((i) => i.type === "ERROR").length, "error report"),
+                  `${items.filter((i) => i.type === "FEEDBACK").length} feedback`,
+                ]
+              : undefined
+          }
         />
 
         <div className="mt-6 mb-6 flex flex-wrap items-center gap-3">

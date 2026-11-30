@@ -11,6 +11,16 @@ import { INK, type InkTone } from "./suite";
 // crest at the head, and a corner reserved for the seal or stamp —
 // stamped across the slip's edge, outside the notch mask, so it reads
 // as pressed on top of the paper.
+// The band runs 75% of the slip's height (225cqw for a 1:3 slip). The
+// code and padding take ~100px of it; the title gets the rest, sized from
+// its own length (Space Grotesk bold lowercase averages ~0.58em per
+// glyph) so short labels always print whole and only long titles can
+// reach the ellipsis floor.
+function titleSize(title: string): string {
+  const glyphs = Math.max(title.length, 5) * 0.58;
+  return `clamp(0.7rem, min(19cqw, calc((225cqw - 100px) / ${glyphs.toFixed(2)})), 2rem)`;
+}
+
 export function Slip({
   title,
   code,
@@ -83,7 +93,7 @@ export function Slip({
           >
             <span
               className="min-h-0 flex-1 overflow-hidden font-display leading-none font-bold tracking-tight text-ellipsis whitespace-nowrap lowercase [writing-mode:vertical-rl]"
-              style={{ fontSize: "clamp(0.75rem, 19cqw, 2rem)" }}
+              style={{ fontSize: titleSize(title) }}
             >
               {title}
             </span>

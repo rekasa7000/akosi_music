@@ -56,9 +56,9 @@ export function TapInfoPanel({
       <div className="mt-6">
         {tab === "artist" ? (
           <div>
-            <p className="mb-4 text-sm font-semibold tracking-wide text-akosi-accent-2 uppercase">
+            <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-akosi-fg lowercase">
               About the Artist
-            </p>
+            </h2>
             <div className="flex gap-4">
               {/* The artist's photo when there is one, their crest stamped
                   on its corner; the crest alone stands in otherwise. */}

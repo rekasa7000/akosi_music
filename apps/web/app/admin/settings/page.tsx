@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "Never";
@@ -106,6 +107,10 @@ export default function SettingsPage() {
           title="settings"
           word="account"
           description="Manage your admin account."
+          meta={[
+            admins ? plural(admins.length, "admin") : null,
+            me ? `password changed ${formatDate(me.passwordSetAt)}` : null,
+          ]}
           className="mb-8"
         />
 

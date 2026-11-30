@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HeartIcon, WalletCardsIcon } from "lucide-react";
+import { plural } from "@/lib/plural";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
@@ -41,7 +42,7 @@ export default function ArtistFansPage() {
           title="fans"
           word="the crowd"
           description="The people holding your cards. Collectors stay pseudonymous — you see your crowd, not their identities."
-          meta={fans ? `${fans.length} owner${fans.length === 1 ? "" : "s"}` : undefined}
+          meta={fans ? [plural(fans.length, "owner")] : undefined}
         />
 
         {stats ? (

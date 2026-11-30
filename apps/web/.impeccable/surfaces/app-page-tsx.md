@@ -20,7 +20,7 @@ STORY: A fan sees the card is the key and the music is theirs (seal). Artists an
 
 FIRST VIEWPORT: Landing: the hero headline on the left, a FoilCard wrapped by an ObiBand and stamped with the seal on the right, a slip fan stacked behind it, and "Manage a catalog" as the one primary action. /p/[id]: a full-bleed cover with the ObiBand across its lower third, the Crest on the band's corner, and the seal landing after unlock.
 
-FORM: Kazari paper-ephemera extension of the incumbent DESIGN.md world. seed: none (pinned): "Apply and enhance every page of apps/web with the akosi kazari system. This is an EXTENSION of the incumbent visual world, not a redesign".
+FORM: Kazari paper-ephemera extension of the incumbent DESIGN.md world. seed: none (pinned): world — "Apply and enhance every page of apps/web with the akosi kazari system. This is an EXTENSION of the incumbent visual world, not a redesign"; first surfaces — "/ (landing) Persuade, hare: Fullest expression. FoilCard as hero, a slip-fan collage of cards, obi bands on sample releases, the seal as the 'verified yours' beat, marquee as its single motion" and "/p/[id] Experience, hare: The unlock reads as a ceremony: card reveal → seal stamps 'yours' → now-playing hero with ObiBand across the cover and the artist Crest".
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

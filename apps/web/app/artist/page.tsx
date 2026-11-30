@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/dash/empty-state";
 import { NewReleaseDialog } from "@/components/artist/new-release-dialog";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 export default function ArtistDashboardPage() {
   const router = useRouter();
@@ -84,7 +85,11 @@ export default function ArtistDashboardPage() {
           description="Tonight's numbers — your releases, your cards, your crowd."
           meta={
             stats
-              ? `${stats.releaseCount} releases · ${stats.cardCount} cards · ${stats.ownerCount} owners`
+              ? [
+                  plural(stats.releaseCount, "release"),
+                  plural(stats.cardCount, "card"),
+                  plural(stats.ownerCount, "owner"),
+                ]
               : undefined
           }
           actions={<NewReleaseDialog onCreated={goToNewRelease} />}

@@ -27,8 +27,9 @@ export function PageHeader({
   description?: string;
   // The oversized cropped background word — defaults to the title.
   word?: string;
-  // Real facts for the stub's right edge ("11 artists · 52 cards").
-  meta?: ReactNode;
+  // Real facts for the stub's right edge, one per entry ("11 artists",
+  // "52 cards"). Each prints unbroken; wraps fall between facts.
+  meta?: (string | null | false | undefined)[];
   // A mark set before the title (an artist Crest, a cover).
   lead?: ReactNode;
   actions?: ReactNode;
@@ -36,6 +37,7 @@ export function PageHeader({
   still?: boolean;
   className?: string;
 }) {
+  const facts = (meta ?? []).filter((f): f is string => Boolean(f));
   return (
     <div
       className={cn(
@@ -53,9 +55,14 @@ export function PageHeader({
       <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
       <div className="relative flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-2 border-dashed border-akosi-fg/20 bg-akosi-accent px-5 py-2 text-white sm:px-8">
         <p className="font-display text-[11px] font-bold tracking-[0.2em] uppercase">{eyebrow}</p>
-        {meta ? (
-          <p className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase tabular-nums opacity-90">
-            {meta}
+        {facts.length > 0 ? (
+          <p className="flex flex-wrap gap-x-2 font-display text-[11px] font-semibold tracking-[0.12em] uppercase tabular-nums opacity-90">
+            {facts.map((fact, i) => (
+              <span key={fact} className="whitespace-nowrap">
+                {i > 0 ? <span aria-hidden="true">· </span> : null}
+                {fact}
+              </span>
+            ))}
           </p>
         ) : null}
       </div>

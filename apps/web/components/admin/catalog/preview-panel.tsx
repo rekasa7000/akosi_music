@@ -88,7 +88,7 @@ export function PreviewPanel({
 
   return (
     <div className="lg:sticky lg:top-10">
-      <p className="mb-3 text-sm font-medium tracking-wide text-akosi-muted-fg uppercase">Fan preview</p>
+      <h2 className="mb-3 font-display text-lg font-bold tracking-tight lowercase">Fan preview</h2>
 
       {/* The phone itself — a bezel is the fastest way to say "this is
           what your phone screen looks like," not a UI chrome element

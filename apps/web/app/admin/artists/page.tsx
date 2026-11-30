@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { SWEEPS } from "@/lib/foil-sweeps";
 import { Crest, suiteFor } from "@/components/kazari";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -65,7 +66,7 @@ export default function ArtistsPage() {
           title="artists"
           word="roster"
           description="The roster — browse each artist's releases, tracks, and portal account."
-          meta={artists ? `${artists.length} ${archived ? "archived" : "active"}` : undefined}
+          meta={artists ? [plural(artists.length, archived ? "archived artist" : "active artist")] : undefined}
           actions={
             !archived && artists ? (
               <NewArtistDialog

@@ -15,6 +15,7 @@ import { Crest, ReleaseSlip } from "@/components/kazari";
 import { NewArtistDialog } from "@/components/admin/catalog/new-artist-dialog";
 import { NewReleaseDialog } from "@/components/admin/catalog/new-release-dialog";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 function CardsStatusBar({ byStatus }: { byStatus: api.Stats["cardsByStatus"] }) {
   const total = byStatus.UNCLAIMED + byStatus.CLAIMED + byStatus.REVOKED;
@@ -99,7 +100,12 @@ export default function AdminDashboardPage() {
           description="Run the platform — roster, catalog, cards."
           meta={
             stats
-              ? `${stats.artistCount} artists · ${stats.releaseCount} releases · ${stats.trackCount} tracks · ${stats.cardCount} cards`
+              ? [
+                  plural(stats.artistCount, "artist"),
+                  plural(stats.releaseCount, "release"),
+                  plural(stats.trackCount, "track"),
+                  plural(stats.cardCount, "card"),
+                ]
               : undefined
           }
           actions={

@@ -48,7 +48,13 @@ export function ReleaseSlip({
         </StatusStamp>
       }
       caption={release.title}
-      meta={showArtist ? release.artistName : catalogCode(release.id)}
+      meta={
+        showArtist ? (
+          release.artistName
+        ) : (
+          <span className="font-mono tracking-wider">{catalogCode(release.id)}</span>
+        )
+      }
       className={className}
     />
   );

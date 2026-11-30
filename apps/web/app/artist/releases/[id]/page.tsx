@@ -168,13 +168,6 @@ export default function ArtistReleaseDetailPage() {
             />
 
             <div className="space-y-5">
-              <p className="flex items-center gap-3 font-display text-xs font-bold tracking-[0.2em] text-akosi-accent-2 uppercase">
-                Release
-                <span className="font-mono text-xs font-normal tracking-wider text-akosi-muted-fg normal-case">
-                  {catalogCode(release.id)}
-                </span>
-              </p>
-
               <div>
                 <input
                   ref={titleRef}
@@ -190,6 +183,10 @@ export default function ArtistReleaseDetailPage() {
                   {titleError ? <span className="text-akosi-accent-2">{titleError}</span> : null}
                 </div>
               </div>
+
+              <p className="text-sm text-akosi-muted-fg">
+                Release · <span className="font-mono tracking-wider">{catalogCode(release.id)}</span>
+              </p>
             </div>
           </div>
 

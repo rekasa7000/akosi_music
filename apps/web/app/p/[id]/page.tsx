@@ -204,18 +204,26 @@ export default function TapLandingPage() {
         // cover, not even track names. Just the card, its band printed
         // "sealed", and the one way through it.
         <div className="px-5 pt-4">
-          <div className="@container relative flex aspect-square w-full justify-center overflow-hidden rounded-2xl border-2 border-akosi-fg/10 bg-akosi-surface pt-[11%]">
+          <div className="@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-akosi-fg/10 bg-akosi-surface">
             <div aria-hidden="true" className="akosi-grain pointer-events-none absolute inset-0" />
-            <div className="akosi-reveal relative w-[78%]">
+            <div className="akosi-reveal relative w-[80%]">
+              {/* The obi wrapped across the card itself, the lock as its mark. */}
               <FoilCard sweep="ember" rotate={-4}>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex size-14 items-center justify-center rounded-full border-2 border-white/40 bg-black/45 text-white">
-                    <LockIcon className="size-6" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                </div>
+                <ObiBand
+                  title="sealed"
+                  code={code}
+                  status="tap to unlock"
+                  tone="fg"
+                  size="lg"
+                  lead={
+                    <span className="flex size-9 items-center justify-center rounded-full bg-akosi-accent text-white">
+                      <LockIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                    </span>
+                  }
+                  className="-inset-x-2 top-[36%] bottom-auto"
+                />
               </FoilCard>
             </div>
-            <ObiBand title="sealed" code={code} status="tap to unlock" tone="fg" size="lg" className="bottom-[8%]" />
           </div>
           <p className="mt-4 text-center text-sm text-akosi-muted-fg">
             {release.trackCount} track{release.trackCount === 1 ? "" : "s"} on this card — yours to unlock.

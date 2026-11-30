@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AkosiWordmark } from "@/components/admin/wordmark";
 import { ThemeToggle } from "@/components/admin/theme-toggle";
@@ -7,8 +9,8 @@ import { catalogCode } from "@/components/kazari";
 
 // Shell for the fan-facing forms (/feedback, /report). One hare strip —
 // grain, the page's word cropped in outline, a stamp naming the form,
-// and (when the fan came from a track) the release's catalog code so
-// the note is visibly filed against something real. The form body
+// and what the note is filed against: the release's catalog code when
+// the fan came from a track, otherwise the date it's being filed. The form body
 // below stays a calm ke surface.
 export function PublicFormShell({
   word,
@@ -23,6 +25,10 @@ export function PublicFormShell({
   releaseId?: string | null;
   children: ReactNode;
 }) {
+  // Sampled once (lazy initializer), not read on every render.
+  const [filedOn] = useState(() =>
+    new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+  );
   return (
     <div className="min-h-dvh bg-akosi-bg font-sans text-akosi-fg">
       <header className="flex items-center justify-between border-b-2 border-akosi-fg/15 px-4 py-4 sm:px-6 sm:py-5 lg:px-10">
@@ -44,9 +50,9 @@ export function PublicFormShell({
           <StatusStamp tone={tone} className="text-xs">
             {stamp}
           </StatusStamp>
-          {releaseId ? (
-            <span className="font-mono text-xs tracking-wider text-akosi-muted-fg">re: {catalogCode(releaseId)}</span>
-          ) : null}
+          <span className="font-mono text-xs tracking-wider text-akosi-muted-fg" suppressHydrationWarning>
+            {releaseId ? `re: ${catalogCode(releaseId)}` : `filed ${filedOn}`}
+          </span>
         </div>
       </div>
 

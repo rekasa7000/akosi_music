@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { plural } from "@/lib/plural";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
@@ -75,7 +76,7 @@ export default function ArtistCardsPage() {
           description="Every physical card out there with your music on it, edition by edition."
           meta={
             cards
-              ? `${cards.length} cards · ${cards.filter((c) => c.status === "CLAIMED").length} claimed`
+              ? [plural(cards.length, "card"), `${cards.filter((c) => c.status === "CLAIMED").length} claimed`]
               : undefined
           }
         />

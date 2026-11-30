@@ -41,9 +41,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { SWEEPS } from "@/lib/foil-sweeps";
-import { CardSlip, Crest, Seal, suiteFor } from "@/components/kazari";
+import { CardSlip, Crest, Seal } from "@/components/kazari";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 const GROUP_BY_LABELS: Record<api.CardGroupBy, string> = {
   artist: "Artist",
@@ -145,15 +145,7 @@ function CardRow({
       {/* Stacks on mobile; one row from sm up. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-          <div
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-lg",
-              card.status === "REVOKED" ? "bg-akosi-fg/10 text-akosi-muted-fg" : "text-white",
-            )}
-            style={card.status === "REVOKED" ? undefined : { background: SWEEPS[suiteFor(card.artistId).sweep] }}
-          >
-            <CreditCardIcon className="size-5" />
-          </div>
+          <Crest name={card.artistName} artistId={card.artistId} size={40} label={false} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="truncate font-mono text-base font-semibold">{card.uid}</p>
@@ -196,6 +188,101 @@ function CardRow({
         </div>
       </div>
     </div>
+  );
+}
+
+// The ledger view from sm up: a flat semantic table — ke surface, no
+// foil, stamps un-tilted. Phones get the stacked CardRow instead.
+function CardLedger({
+  cards,
+  busyId,
+  onToggleRevoke,
+  onSoldUpdated,
+  onDeleted,
+}: {
+  cards: api.Card[];
+  busyId: string | null;
+  onToggleRevoke: (card: api.Card) => void;
+  onSoldUpdated: (card: api.Card) => void;
+  onDeleted: (id: string) => void;
+}) {
+  return (
+    <>
+      <div className="hidden overflow-x-auto rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface sm:block">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Cards in this group</caption>
+          <thead>
+            <tr className="border-b-2 border-akosi-fg/10 text-xs tracking-wide text-akosi-muted-fg uppercase">
+              <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Code</th>
+              <th scope="col" className="px-3 py-3 font-semibold">Status</th>
+              <th scope="col" className="px-3 py-3 font-semibold">Unlocks</th>
+              <th scope="col" className="px-3 py-3 text-right font-semibold">Plays</th>
+              <th scope="col" className="py-3 pr-4 pl-3">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {cards.map((card) => (
+              <tr key={card.id} className={cn("border-b border-akosi-fg/10 last:border-b-0", card.status === "REVOKED" && "text-akosi-muted-fg")}>
+                <th scope="row" className="py-2.5 pr-3 pl-4 font-medium">
+                  <span className="flex items-center gap-2.5 whitespace-nowrap">
+                    <Crest name={card.artistName} artistId={card.artistId} size={24} label={false} />
+                    <span className="font-mono tracking-wider">{card.uid}</span>
+                  </span>
+                </th>
+                <td className="px-3 py-2.5">
+                  {card.status === "CLAIMED" ? (
+                    <Seal label="claimed" rotate={false} />
+                  ) : (
+                    <StatusStamp tone={CARD_STATUS_TONE[card.status] ?? "muted"} rotate={false}>
+                      {card.status}
+                    </StatusStamp>
+                  )}
+                </td>
+                <td className="w-full max-w-0 px-3 py-2.5">
+                  <p className="truncate">
+                    {card.trackTitle} — {card.releaseTitle}
+                    {card.editionLabel ? <span className="text-akosi-muted-fg"> · {card.editionLabel}</span> : null}
+                  </p>
+                  {card.ownerEmail ? (
+                    <p className="truncate text-xs text-akosi-muted-fg">Sold to {card.ownerEmail}</p>
+                  ) : null}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{card.playCount}</td>
+                <td className="py-1.5 pr-3 pl-3">
+                  <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                    {card.status !== "REVOKED" ? <MarkCardSoldDialog card={card} onUpdated={onSoldUpdated} /> : null}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyId === card.id}
+                      className="shrink-0 text-akosi-muted-fg hover:text-akosi-fg"
+                      onClick={() => onToggleRevoke(card)}
+                    >
+                      {card.status === "REVOKED" ? "Restore" : "Revoke"}
+                    </Button>
+                    {card.status === "REVOKED" ? <DeleteCardPermanentlyButton card={card} onDeleted={onDeleted} /> : null}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-3 sm:hidden">
+        {cards.map((card) => (
+          <CardRow
+            key={card.id}
+            card={card}
+            busy={busyId === card.id}
+            onToggleRevoke={onToggleRevoke}
+            onSoldUpdated={onSoldUpdated}
+            onDeleted={onDeleted}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -395,7 +482,7 @@ export default function CardsPage() {
           title="cards"
           word="editions"
           description="Manually provisioned cards and the tracks they unlock. Sales are hand-recorded — no checkout exists yet."
-          meta={stats ? `${stats.total} cards · ${stats.active} active · ${stats.revoked} revoked` : undefined}
+          meta={stats ? [plural(stats.total, "card"), `${stats.active} active`, `${stats.revoked} revoked`] : undefined}
           actions={
             tracks ? (
               <>
@@ -566,18 +653,13 @@ export default function CardsPage() {
                                     ))}
                                   </div>
                                 ) : (
-                                  <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                                    {state.cards.map((card) => (
-                                      <CardRow
-                                        key={card.id}
-                                        card={card}
-                                        busy={busyId === card.id}
-                                        onToggleRevoke={toggleRevoke}
-                                        onSoldUpdated={handleSoldUpdated}
-                                        onDeleted={handleCardDeleted}
-                                      />
-                                    ))}
-                                  </div>
+                                  <CardLedger
+                                    cards={state.cards}
+                                    busyId={busyId}
+                                    onToggleRevoke={toggleRevoke}
+                                    onSoldUpdated={handleSoldUpdated}
+                                    onDeleted={handleCardDeleted}
+                                  />
                                 )}
                                 {state.nextCursor ? (
                                   <div className="flex justify-center pt-1">

@@ -270,6 +270,12 @@ export default function ArtistDetailPage() {
               size="xs"
               uploadMedia={api.uploadMedia}
               currentUrl={artist.profileImageUrl}
+              // No photo yet: the artist's crest holds the avatar slot.
+              overlay={
+                artist.profileImageUrl ? null : (
+                  <Crest name={artist.name} artistId={artist.id} size={104} label={false} className="m-1" />
+                )
+              }
               onUploaded={async (profileImageKey) => {
                 const updated = await api.updateArtist(artist.id, { profileImageKey });
                 setArtist({ ...artist, ...updated });
