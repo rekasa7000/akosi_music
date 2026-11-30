@@ -17,6 +17,7 @@ export function PageHeader({
   meta,
   lead,
   actions,
+  still = false,
   className,
 }: {
   // The portal this page belongs to, printed on the stub.
@@ -31,6 +32,8 @@ export function PageHeader({
   // A mark set before the title (an artist Crest, a cover).
   lead?: ReactNode;
   actions?: ReactNode;
+  // Hold the stage light when the page runs its marquee instead.
+  still?: boolean;
   className?: string;
 }) {
   return (
@@ -40,7 +43,7 @@ export function PageHeader({
         className,
       )}
     >
-      <StageLight />
+      <StageLight still={still} />
       <span
         aria-hidden="true"
         className="akosi-header-word pointer-events-none absolute -right-2 bottom-[-0.35em] text-[clamp(5rem,22vw,13rem)] whitespace-nowrap select-none"

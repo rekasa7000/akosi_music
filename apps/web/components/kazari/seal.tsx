@@ -55,7 +55,7 @@ export function Seal({
         <span
           className={cn(
             "relative font-mono font-medium tracking-normal normal-case",
-            size === "sm" ? "opacity-80" : "mt-1 text-[0.7em] opacity-85",
+            size === "sm" ? "opacity-80" : "mt-1 text-[max(9px,0.72em)] opacity-90",
           )}
         >
           {size === "sm" ? `· ${detail}` : detail}

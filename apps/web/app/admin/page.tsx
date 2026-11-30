@@ -93,6 +93,7 @@ export default function AdminDashboardPage() {
     <AdminShell>
       <div className="px-4 py-6 sm:px-8 sm:py-10">
         <PageHeader
+          still={tickerItems.length > 0}
           eyebrow="akosi admin"
           title="overview"
           description="Run the platform — roster, catalog, cards."

@@ -8,7 +8,7 @@ import { INK, type InkTone } from "./suite";
 // edges and printed rules, never a gradient. Positioned by the parent
 // (which must be `relative`); defaults to the lower third of the art.
 const SIZES = {
-  sm: { pad: "px-2 py-1.5", title: "text-[13px]", code: "text-[9px]", status: "text-[9px]" },
+  sm: { pad: "px-2 py-1.5", title: "text-[13px]", code: "text-[10px]", status: "text-[10px]" },
   md: { pad: "px-3 py-2", title: "text-base", code: "text-[10px]", status: "text-[10px]" },
   // Scales with the art it wraps (the nearest inline-size container),
   // so a 280px card and a full-bleed phone cover both read as one band.

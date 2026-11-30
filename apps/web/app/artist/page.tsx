@@ -66,6 +66,7 @@ export default function ArtistDashboardPage() {
         {/* Hero greeting — the artist's own name is the headline act,
             their crest stamped beside it, live facts on the stub. */}
         <PageHeader
+          still={tickerItems.length > 0}
           eyebrow="akosi artist portal"
           word={me?.artistName ?? "akosi"}
           lead={me ? <Crest name={me.artistName} artistId={me.artistId} size={72} /> : null}

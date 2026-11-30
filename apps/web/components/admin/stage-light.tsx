@@ -3,14 +3,16 @@
 // the login card, nothing else on the page moves. Adapts with
 // light/dark automatically since it reads the akosi-* custom
 // properties, which flip value under .dark.
-export function StageLight() {
+// `still` holds the light in place on pages whose one ambient motion is
+// already spent elsewhere (an activity marquee).
+export function StageLight({ still = false }: { still?: boolean }) {
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden bg-akosi-bg"
       aria-hidden="true"
     >
       <div
-        className="akosi-stage-light absolute -inset-[20%] opacity-90"
+        className={`${still ? "" : "akosi-stage-light "}absolute -inset-[20%] opacity-90`}
         style={{
           background: [
             "radial-gradient(42% 32% at 28% 22%, color-mix(in oklab, var(--color-akosi-accent) 50%, transparent), transparent 70%)",
