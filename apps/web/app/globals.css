@@ -316,3 +316,62 @@
 .akosi-tabbar {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* --- Kazari forms (components/kazari/) -------------------------------- */
+
+/* Seal stamp-down: the one beat of the unlock ceremony. Animates
+   `scale` (not transform) so the seal's resting tilt, set with the
+   `rotate` property, is untouched. */
+@keyframes akosi-stamp-in {
+  0% {
+    opacity: 0;
+    scale: 1.7;
+  }
+  55% {
+    opacity: 1;
+    scale: 0.92;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.akosi-stamp-in {
+  animation: akosi-stamp-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Card reveal: the card slides up out of its sleeve before the seal
+   lands. Entrance only, starts already in layout. */
+@keyframes akosi-reveal {
+  from {
+    opacity: 0;
+    translate: 0 18%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.akosi-reveal {
+  animation: akosi-reveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akosi-stamp-in,
+  .akosi-reveal {
+    animation: none;
+  }
+}
+
+/* Paper-stack depth: hard plum offset, the only shadow print surfaces
+   use. Two weights, matching the hero tiles (6px) and auth slip (8px). */
+.akosi-stack {
+  box-shadow: 6px 6px 0 0 var(--akosi-plum-shadow);
+}
+.akosi-stack-lg {
+  box-shadow: 8px 8px 0 0 var(--akosi-plum-shadow);
+}
+
+/* Themed browser surfaces: scrollbars in the paper's own ink. */
+* {
+  scrollbar-color: color-mix(in oklab, var(--akosi-fg) 28%, transparent) transparent;
+}
