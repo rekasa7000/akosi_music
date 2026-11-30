@@ -177,9 +177,7 @@ export default function ReleaseDetailPage() {
               uploadMedia={api.uploadMedia}
               currentKey={release.coverImageKey}
               currentUrl={release.coverUrl}
-              overlay={
-                <>
-                {release.coverUrl ? null : (
+              fallback={
                   <div className="absolute inset-0" style={{ background: SWEEPS[suiteFor(release.artistId).sweep] }}>
                     <div className="akosi-foil-grain absolute inset-0" />
                     <div className="absolute inset-0 bg-linear-to-br from-black/45 via-black/10 to-transparent" />
@@ -187,10 +185,12 @@ export default function ReleaseDetailPage() {
                       {release.title}
                     </p>
                     <span className="absolute top-3 right-3 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/85">
-                      Add cover art
+                      {release.coverImageKey ? "Cover missing — re-upload" : "Add cover art"}
                     </span>
                   </div>
-                )}
+              }
+              overlay={
+                <>
                 <ObiBand
                   title={release.title}
                   code={catalogCode(release.id)}

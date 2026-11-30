@@ -32,6 +32,7 @@ export function CoverUploader<P extends string>({
   aspect = "square",
   shape = "rounded",
   overlay,
+  fallback,
 }: {
   purpose: P;
   // Raw storage key — release/track covers only have this (no
@@ -51,6 +52,9 @@ export function CoverUploader<P extends string>({
   shape?: "rounded" | "circle";
   // Printed over the art (an ObiBand) — never intercepts the click.
   overlay?: React.ReactNode;
+  // Shown whenever there's no loadable image — none yet, or a stored
+  // one whose URL fails — in place of the generic placeholder.
+  fallback?: React.ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -130,6 +134,8 @@ export function CoverUploader<P extends string>({
         {displayUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={displayUrl} alt="" className="size-full object-cover" onError={() => setBrokenUrl(displayUrl)} />
+        ) : fallback ? (
+          <div className="absolute inset-0">{fallback}</div>
         ) : currentKey ? (
           <div className="flex size-full flex-col items-center justify-center gap-2 bg-linear-to-br from-akosi-accent/25 to-akosi-accent-2/25 text-akosi-muted-fg">
             <ImagePlusIcon className={size === "lg" ? "size-8" : "size-5"} strokeWidth={1.5} />

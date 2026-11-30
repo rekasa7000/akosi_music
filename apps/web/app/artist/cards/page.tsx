@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { plural } from "@/lib/plural";
 import * as api from "@/lib/artist-api";
+import { buildRuns } from "@/lib/artist-runs";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
 import { EmptyState } from "@/components/dash/empty-state";
@@ -13,50 +14,6 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function provisionedLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
-// A run — one track, one edition label, typically ~100 cards — is
-// what an artist actually presses, so the page prints one pile of
-// slips per run with its serials in a calm ledger beside it, instead
-// of a tile for every card.
-type Run = {
-  key: string;
-  trackTitle: string;
-  releaseTitle: string;
-  editionLabel: string | null;
-  cards: api.ArtistCard[];
-  count: number;
-  claimedCount: number;
-  revokedCount: number;
-  newest: number;
-};
-
-function buildRuns(cards: api.ArtistCard[]): Run[] {
-  const map = new Map<string, Run>();
-  for (const card of cards) {
-    const key = `${card.releaseTitle}\u0001${card.trackTitle}\u0001${card.editionLabel ?? ""}`;
-    let run = map.get(key);
-    if (!run) {
-      run = {
-        key,
-        trackTitle: card.trackTitle,
-        releaseTitle: card.releaseTitle,
-        editionLabel: card.editionLabel,
-        cards: [],
-        count: 0,
-        claimedCount: 0,
-        revokedCount: 0,
-        newest: 0,
-      };
-      map.set(key, run);
-    }
-    run.cards.push(card);
-    run.count += 1;
-    if (card.status === "CLAIMED") run.claimedCount += 1;
-    if (card.status === "REVOKED") run.revokedCount += 1;
-    run.newest = Math.max(run.newest, new Date(card.provisionedAt).getTime());
-  }
-  return [...map.values()];
 }
 
 function SerialLedger({ cards }: { cards: api.ArtistCard[] }) {

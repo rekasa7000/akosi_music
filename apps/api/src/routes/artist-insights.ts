@@ -31,6 +31,8 @@ const ArtistCard = Type.Object({
   provisionedAt: Type.String(),
   trackTitle: Type.String(),
   releaseTitle: Type.String(),
+  // The artist's own release id — lets their release page find its runs.
+  releaseId: Type.Union([Type.String(), Type.Null()]),
   playCount: Type.Integer(),
   claimed: Type.Boolean(),
 });
@@ -126,7 +128,7 @@ export async function artistInsightRoutes(app: FastifyInstance) {
         where: { artistId: artist.id, trackId: { not: null } },
         orderBy: { provisionedAt: "desc" },
         include: {
-          track: { select: { title: true, release: { select: { title: true } } } },
+          track: { select: { title: true, release: { select: { id: true, title: true } } } },
           ownership: { select: { id: true } },
           _count: { select: { playEvents: true } },
         },
@@ -140,6 +142,7 @@ export async function artistInsightRoutes(app: FastifyInstance) {
         provisionedAt: card.provisionedAt.toISOString(),
         trackTitle: card.track?.title ?? "—",
         releaseTitle: card.track?.release?.title ?? "—",
+        releaseId: card.track?.release?.id ?? null,
         playCount: card._count.playEvents,
         claimed: card.ownership !== null,
       }));

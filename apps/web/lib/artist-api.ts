@@ -84,6 +84,8 @@ export type TrackSummary = {
   lyrics: string | null;
   coverImageKey: string | null;
   deletedAt: string | null;
+  // Present on the single-release GET only.
+  playCount?: number;
 };
 
 export type Release = {
@@ -216,6 +218,7 @@ export type ArtistCard = {
   provisionedAt: string;
   trackTitle: string;
   releaseTitle: string;
+  releaseId: string | null;
   playCount: number;
   claimed: boolean;
 };

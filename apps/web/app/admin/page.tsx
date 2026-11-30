@@ -10,49 +10,13 @@ import { PageHeader } from "@/components/dash/page-header";
 import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { TrendChart } from "@/components/dash/trend-chart";
+import { CardsStatusBar } from "@/components/dash/cards-status-bar";
 import { EmptyState } from "@/components/dash/empty-state";
 import { Crest, ReleaseTile } from "@/components/kazari";
 import { NewArtistDialog } from "@/components/admin/catalog/new-artist-dialog";
 import { NewReleaseDialog } from "@/components/admin/catalog/new-release-dialog";
 import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
-
-function CardsStatusBar({ byStatus }: { byStatus: api.Stats["cardsByStatus"] }) {
-  const total = byStatus.UNCLAIMED + byStatus.CLAIMED + byStatus.REVOKED;
-  const segments = [
-    { key: "UNCLAIMED", label: "Unclaimed", value: byStatus.UNCLAIMED, className: "bg-akosi-accent-2" },
-    { key: "CLAIMED", label: "Claimed", value: byStatus.CLAIMED, className: "bg-akosi-accent" },
-    { key: "REVOKED", label: "Revoked", value: byStatus.REVOKED, className: "bg-akosi-fg/25" },
-  ] as const;
-
-  return (
-    <div className="rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
-      <p className="font-display text-base font-medium">Cards by status</p>
-      {total === 0 ? (
-        <p className="mt-3 text-sm text-akosi-muted-fg">No cards provisioned yet.</p>
-      ) : (
-        <>
-          <div className="mt-4 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-akosi-bg">
-            {segments.map((s) =>
-              s.value > 0 ? (
-                <div key={s.key} className={s.className} style={{ width: `${(s.value / total) * 100}%` }} />
-              ) : null,
-            )}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-            {segments.map((s) => (
-              <div key={s.key} className="flex items-center gap-1.5 text-sm">
-                <span className={cn("size-2.5 rounded-full", s.className)} />
-                <span className="font-medium text-akosi-fg tabular-nums">{s.value}</span>
-                <span className="text-akosi-muted-fg">{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 export default function AdminDashboardPage() {
   const router = useRouter();

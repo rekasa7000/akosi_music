@@ -3,11 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeftIcon, ExternalLinkIcon, Loader2Icon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  CreditCardIcon,
+  ExternalLinkIcon,
+  Layers3Icon,
+  Loader2Icon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+} from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
-import { Crest, ObiBand, catalogCode, suiteFor } from "@/components/kazari";
+import { Crest, ObiBand, RunTile, catalogCode, suiteFor } from "@/components/kazari";
+import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
+import { SWEEPS } from "@/lib/foil-sweeps";
+import { buildRuns, type ArtistRun } from "@/lib/artist-runs";
 import { NewTrackDialog } from "@/components/admin/catalog/new-track-dialog";
 import { PreviewPanel } from "@/components/admin/catalog/preview-panel";
 import { EditTrackDialog } from "@/components/admin/catalog/edit-track-dialog";
@@ -37,8 +49,15 @@ export default function ArtistReleaseDetailPage() {
   const [artistName, setArtistName] = useState("");
   const [artistId, setArtistId] = useState<string | null>(null);
 
+  // This release's card runs, grouped from the artist's own cards.
+  const [runs, setRuns] = useState<ArtistRun[] | null>(null);
+  const totalPlays = release?.tracks.reduce((n, t) => n + (t.playCount ?? 0), 0) ?? 0;
+  // The release's most-played track sets the scale for the play bars.
+  const maxPlays = Math.max(1, ...(release?.tracks.map((t) => t.playCount ?? 0) ?? [0]));
+
   useEffect(() => {
     api.getRelease(params.id).then(setRelease).catch(() => setNotFound(true));
+    api.listCards().then((cards) => setRuns(buildRuns(cards.filter((c) => c.releaseId === params.id))));
   }, [params.id]);
 
   useEffect(() => {
@@ -135,14 +154,27 @@ export default function ArtistReleaseDetailPage() {
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_21rem]">
           <div className="min-w-0">
-          <div className="grid grid-cols-1 gap-10 border-b-2 border-akosi-fg/10 pb-10 sm:grid-cols-[18rem_1fr]">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-[18rem_1fr]">
             <CoverUploader
               purpose="release-cover"
               uploadMedia={api.uploadMedia}
               currentKey={release.coverImageKey}
               currentUrl={release.coverUrl}
+              fallback={
+                    <div className="absolute inset-0" style={{ background: SWEEPS[suiteFor(artistId ?? release.id).sweep] }}>
+                      <div className="akosi-foil-grain absolute inset-0" />
+                      <div className="absolute inset-0 bg-linear-to-br from-black/45 via-black/10 to-transparent" />
+                      <p className="absolute top-[26%] right-[8%] left-[8%] line-clamp-2 font-display text-4xl leading-[0.9] font-bold tracking-tight break-words text-white lowercase">
+                        {release.title}
+                      </p>
+                      <span className="absolute top-3 right-3 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/85">
+                        {release.coverImageKey ? "Cover missing — re-upload" : "Add cover art"}
+                      </span>
+                    </div>
+              }
               overlay={
                 artistId ? (
+                  <>
                   <ObiBand
                     title={release.title}
                     code={catalogCode(release.id)}
@@ -159,6 +191,7 @@ export default function ArtistReleaseDetailPage() {
                     }
                     className="-inset-x-px bottom-[10%]"
                   />
+                  </>
                 ) : null
               }
               onUploaded={async (coverImageKey) => {
@@ -189,6 +222,23 @@ export default function ArtistReleaseDetailPage() {
                 Release · <span className="font-mono tracking-wider">{catalogCode(release.id)}</span>
               </p>
             </div>
+          </div>
+
+          <div className="mt-8">
+            <HeroStatRow cols={3}>
+              <HeroStatTile label="Plays" value={totalPlays} icon={PlayIcon} sweep="ember" tilt={-1} />
+              <HeroStatTile
+                label="Cards pressed"
+                value={runs ? runs.reduce((n, r) => n + r.count, 0) : 0}
+                icon={CreditCardIcon}
+                sweep="plum"
+                delay={60}
+                // The screen's single highlight: how many have owners.
+                highlight={Boolean(runs && runs.some((r) => r.claimedCount > 0))}
+                highlightNote={runs ? `${runs.reduce((n, r) => n + r.claimedCount, 0)} claimed` : undefined}
+              />
+              <HeroStatTile label="Card runs" value={runs?.length ?? 0} icon={Layers3Icon} sweep="flare" tilt={1} delay={120} />
+            </HeroStatRow>
           </div>
 
           <section className="mt-10">
@@ -231,6 +281,7 @@ export default function ArtistReleaseDetailPage() {
                   const isLoading = loadingTrackId === track.id;
                   const exceptionalStatus = EXCEPTIONAL_STATUS_LABEL[track.status];
                   const hasMeta = Boolean(track.deletedAt || exceptionalStatus);
+                  const trackPlays = track.playCount ?? 0;
                   return (
                     <div
                       key={track.id}
@@ -263,6 +314,13 @@ export default function ArtistReleaseDetailPage() {
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{track.title}</p>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <div aria-hidden="true" className="h-1 w-full max-w-64 overflow-hidden rounded-full bg-akosi-fg/10">
+                            <div className="h-full rounded-full bg-akosi-chart-1" style={{ width: `${(trackPlays / maxPlays) * 100}%` }} />
+                          </div>
+                          {/* Phones print the count here, beside the bar. */}
+                          <span className="shrink-0 text-xs tabular-nums text-akosi-muted-fg sm:hidden">{trackPlays}</span>
+                        </div>
                         {hasMeta ? (
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
                             {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
@@ -270,6 +328,9 @@ export default function ArtistReleaseDetailPage() {
                           </div>
                         ) : null}
                       </div>
+                      <span className="hidden shrink-0 text-sm tabular-nums text-akosi-muted-fg sm:inline">
+                        {trackPlays} play{trackPlays === 1 ? "" : "s"}
+                      </span>
                       {!track.deletedAt ? (
                         <button
                           type="button"
@@ -308,6 +369,19 @@ export default function ArtistReleaseDetailPage() {
               <p className="mb-8 text-sm text-akosi-muted-fg">No tracks yet — add the first one.</p>
             )}
           </section>
+
+          {runs && runs.length > 0 && artistId ? (
+            <section className="mt-10" aria-labelledby="release-runs">
+              <h2 id="release-runs" className="font-display text-xl font-bold">
+                Card runs
+              </h2>
+              <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] sm:gap-5">
+                {runs.map((run) => (
+                  <RunTile key={run.key} run={{ ...run, artistId, artistName, coverUrl: release.coverUrl }} />
+                ))}
+              </div>
+            </section>
+          ) : null}
           </div>
 
           <PreviewPanel

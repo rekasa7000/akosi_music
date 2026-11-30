@@ -6,7 +6,11 @@ import { DiscIcon, HeartIcon, PlayIcon, WalletCardsIcon } from "lucide-react";
 import * as api from "@/lib/artist-api";
 import { ArtistShell } from "@/components/artist/artist-shell";
 import { PageHeader } from "@/components/dash/page-header";
-import { Crest, ReleaseTile } from "@/components/kazari";
+import { Crest, ReleaseTile, RunTile } from "@/components/kazari";
+import { TrendChart } from "@/components/dash/trend-chart";
+import { CardsStatusBar } from "@/components/dash/cards-status-bar";
+import { buildRuns, type ArtistRun } from "@/lib/artist-runs";
+import Link from "next/link";
 import { ActivityMarquee } from "@/components/dash/activity-marquee";
 import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
 import { EmptyState } from "@/components/dash/empty-state";
@@ -22,9 +26,13 @@ export default function ArtistDashboardPage() {
   const [releases, setReleases] = useState<api.ReleaseSummary[] | null>(null);
   const [archived, setArchived] = useState(false);
 
+  // The artist's cards, grouped into runs for the "your pressings" panel.
+  const [runs, setRuns] = useState<ArtistRun[] | null>(null);
+
   useEffect(() => {
     api.me().then(setMe).catch(() => {});
     api.getStats().then(setStats);
+    api.listCards().then((cards) => setRuns(buildRuns(cards).sort((a, b) => b.newest - a.newest)));
   }, []);
 
   // Same "adjusting state when a prop changes" pattern as the admin
@@ -143,7 +151,11 @@ export default function ArtistDashboardPage() {
           </div>
         )}
 
-        <section className="mt-8">
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
+        <div className="min-w-0 space-y-8">
+        {stats ? <TrendChart data={stats.playsByDay} title="Plays · last 14 days" /> : null}
+
+        <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-semibold">Your releases</h2>
             <div className="flex gap-2 text-sm">
@@ -210,6 +222,47 @@ export default function ArtistDashboardPage() {
             </div>
           )}
         </section>
+        </div>
+
+        <aside className="space-y-6">
+          <CardsStatusBar byStatus={stats?.cardsByStatus ?? { UNCLAIMED: 0, CLAIMED: 0, REVOKED: 0 }} />
+
+          <div className="rounded-2xl border-2 border-akosi-fg/15 bg-akosi-surface p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="font-display text-base font-medium">Your pressings</p>
+              <Link href="/artist/cards" className="text-xs font-medium text-akosi-accent-2 hover:underline">
+                View all
+              </Link>
+            </div>
+            {runs === null || me === null ? (
+              <p className="text-sm text-akosi-muted-fg">Loading…</p>
+            ) : runs.length === 0 ? (
+              <p className="text-sm text-akosi-muted-fg">
+                No cards pressed yet — the akosi team provisions runs against your ready tracks.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                {runs.slice(0, 4).map((run) => (
+                  <RunTile key={run.key} run={{ ...run, artistId: me.artistId, artistName: me.artistName }} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Link
+            href="/artist/fans"
+            className="flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-akosi-accent-2/40 bg-akosi-accent-2/5 p-5 transition-colors hover:border-akosi-accent-2"
+          >
+            <span>
+              <span className="block font-display text-sm font-medium text-akosi-accent-2">Your crowd</span>
+              <span className="mt-1 block text-sm text-akosi-muted-fg">
+                {stats ? `${stats.ownerCount} card owner${stats.ownerCount === 1 ? "" : "s"} so far` : "Loading…"}
+              </span>
+            </span>
+            <HeartIcon className="size-5 shrink-0 text-akosi-accent-2" />
+          </Link>
+        </aside>
+        </div>
       </div>
     </ArtistShell>
   );

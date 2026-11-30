@@ -253,8 +253,7 @@ export default function ArtistDetailPage() {
             aspect="strip"
             uploadMedia={api.uploadMedia}
             currentUrl={artist.coverImageUrl}
-            overlay={
-              artist.coverImageUrl ? null : (
+            fallback={
                 <div className="absolute inset-0" style={{ background: SWEEPS[suiteFor(artist.id).sweep] }}>
                   <div className="akosi-foil-grain absolute inset-0" />
                   <div className="absolute inset-0 bg-linear-to-r from-black/45 via-black/10 to-transparent" />
@@ -265,7 +264,6 @@ export default function ArtistDetailPage() {
                     Add a banner
                   </span>
                 </div>
-              )
             }
             onUploaded={async (coverImageKey) => {
               const updated = await api.updateArtist(artist.id, { coverImageKey });

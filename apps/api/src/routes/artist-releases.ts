@@ -27,6 +27,9 @@ const Track = Type.Object({
   lyrics: Type.Union([Type.String(), Type.Null()]),
   coverImageKey: Type.Union([Type.String(), Type.Null()]),
   deletedAt: Type.Union([Type.String(), Type.Null()]),
+  // Optional: only the single-release GET counts plays (one grouped
+  // query); list/create responses leave it out.
+  playCount: Type.Optional(Type.Integer()),
 });
 
 const Release = Type.Object({
@@ -166,10 +169,19 @@ export async function artistReleaseRoutes(app: FastifyInstance) {
       if (!release) {
         return reply.code(404).send({ error: "Release not found." });
       }
+      // Same grouped count the admin artist detail uses — the artist's
+      // own plays per track, for their release page's play bars.
+      const playCounts = await prisma.playEvent.groupBy({
+        by: ["trackId"],
+        where: { trackId: { in: release.tracks.map((t) => t.id) } },
+        _count: true,
+      });
+      const playsByTrack = new Map(playCounts.map((p) => [p.trackId, p._count]));
       return {
         ...serializeRelease(release),
         coverUrl: await resolveCoverUrl(release.coverImageKey),
         tracks: release.tracks.map((track) => ({
+          playCount: playsByTrack.get(track.id) ?? 0,
           id: track.id,
           title: track.title,
           trackNumber: track.trackNumber,
