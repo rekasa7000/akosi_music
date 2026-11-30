@@ -50,7 +50,7 @@ export function PublicFormShell({
           <StatusStamp tone={tone} className="text-xs">
             {stamp}
           </StatusStamp>
-          <span className="font-mono text-xs tracking-wider text-akosi-muted-fg" suppressHydrationWarning>
+          <span className="rounded-sm bg-akosi-surface px-1.5 py-0.5 font-mono text-xs tracking-wider text-akosi-muted-fg" suppressHydrationWarning>
             {releaseId ? `re: ${catalogCode(releaseId)}` : `filed ${filedOn}`}
           </span>
         </div>

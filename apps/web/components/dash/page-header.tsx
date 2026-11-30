@@ -58,9 +58,11 @@ export function PageHeader({
         {facts.length > 0 ? (
           <p className="flex flex-wrap gap-x-2 font-display text-[11px] font-semibold tracking-[0.12em] uppercase tabular-nums opacity-90">
             {facts.map((fact, i) => (
+              // The separator trails its fact, so a wrapped line never
+              // starts with a stray dot.
               <span key={fact} className="whitespace-nowrap">
-                {i > 0 ? <span aria-hidden="true">· </span> : null}
                 {fact}
+                {i < facts.length - 1 ? <span aria-hidden="true"> ·</span> : null}
               </span>
             ))}
           </p>

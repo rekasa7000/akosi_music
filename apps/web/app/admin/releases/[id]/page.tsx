@@ -186,7 +186,8 @@ export default function ReleaseDetailPage() {
                   onChange={() => setTitleDirty(true)}
                   onBlur={saveTitle}
                   placeholder="Untitled release"
-                  className="w-full bg-transparent font-display text-3xl font-bold text-akosi-fg outline-none placeholder:text-akosi-muted-fg sm:text-5xl"
+                  className="w-full min-w-0 truncate bg-transparent font-display text-3xl font-bold tracking-tight text-akosi-fg outline-none placeholder:text-akosi-muted-fg sm:text-4xl 2xl:text-5xl"
+                  title={release.title}
                 />
                 <div className="mt-1 flex items-center gap-2 text-sm text-akosi-muted-fg">
                   {titleBusy ? <span>Saving…</span> : null}
