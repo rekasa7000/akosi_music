@@ -75,13 +75,21 @@ export default function HomePage() {
         <AkosiWordmark priority />
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          {/* The platform team's door stays quiet; the artists' door is
+              the outlined one. */}
+          <Link
+            href="/admin/login"
+            className="inline-flex min-h-9 items-center px-1.5 text-sm whitespace-nowrap text-akosi-muted-fg hover:text-akosi-fg"
+          >
+            Admin login
+          </Link>
           <Button
             asChild
             variant="outline"
             size="sm"
             className="border-2 border-akosi-fg/20 bg-transparent! text-akosi-fg! hover:bg-akosi-fg/10!"
           >
-            <Link href="/admin/login">Admin login</Link>
+            <Link href="/artist/login">Artist login</Link>
           </Button>
         </div>
       </header>
@@ -122,7 +130,7 @@ export default function HomePage() {
                     size="lg"
                     className="h-12 bg-akosi-accent! px-6 text-white! shadow-[4px_4px_0_0_var(--akosi-plum-shadow)] hover:bg-akosi-accent-2!"
                   >
-                    <Link href="/admin/login">Manage a catalog</Link>
+                    <Link href="/artist/login">Manage a catalog</Link>
                   </Button>
                   <p className="text-sm text-akosi-muted-fg">Artists &amp; labels only, for now.</p>
                 </div>
