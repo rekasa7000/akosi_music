@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeftIcon,
+  CreditCardIcon,
   DiscIcon,
   Loader2Icon,
   LockIcon,
@@ -23,26 +24,10 @@ import { CoverUploader } from "@/components/admin/catalog/cover-uploader";
 import { TrackPlayer } from "@/components/admin/track-player";
 import { LifecycleMenu } from "@/components/admin/catalog/lifecycle-actions";
 import { StatusStamp, type StampTone } from "@/components/dash/status-stamp";
-import { Crest, ReleaseTile, catalogCode } from "@/components/kazari";
+import { Crest, ReleaseTile, RunTile, catalogCode, suiteFor } from "@/components/kazari";
+import { HeroStatRow, HeroStatTile } from "@/components/dash/hero-stat-tile";
+import { SWEEPS } from "@/lib/foil-sweeps";
 import { cn } from "@/lib/utils";
-
-function StatChip({
-  icon: Icon,
-  value,
-  label,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  value: number;
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-akosi-muted-fg">
-      <Icon className="size-3.5" />
-      <span className="font-medium text-akosi-fg">{value}</span>
-      {label}
-    </div>
-  );
-}
 
 function LinkField({
   id,
@@ -174,8 +159,13 @@ export default function ArtistDetailPage() {
   const [playing, setPlaying] = useState<api.PlayResponse & { trackId: string }>();
   const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null);
 
+  // This artist's card runs (track + edition), for the cards tile and the
+  // runs strip — filtered from the same summary the Cards page uses.
+  const [runs, setRuns] = useState<api.CardRun[] | null>(null);
+
   useEffect(() => {
     api.getArtist(params.id).then(setArtist).catch(() => setNotFound(true));
+    api.listCardRuns().then((all) => setRuns(all.filter((r) => r.artistId === params.id)));
   }, [params.id]);
 
   async function handlePlay(track: { id: string }) {
@@ -191,6 +181,10 @@ export default function ArtistDetailPage() {
       setLoadingTrackId(null);
     }
   }
+
+  // The artist's most-played track sets the scale for every track's
+  // play-share bar, so the bars compare across releases.
+  const maxPlays = Math.max(1, ...(artist?.releases.flatMap((r) => r.tracks.map((t) => t.playCount)) ?? [0]));
 
   function patchArtist(params: Parameters<typeof api.updateArtist>[1]) {
     if (!artist) return;
@@ -252,11 +246,27 @@ export default function ArtistDetailPage() {
             </p>
           ) : null}
 
+          {/* The banner: the artist's own image, or — until there is one —
+              their suite's sweep with the name cropped in outline. */}
           <CoverUploader
             purpose="artist-cover"
-            aspect="banner"
+            aspect="strip"
             uploadMedia={api.uploadMedia}
             currentUrl={artist.coverImageUrl}
+            overlay={
+              artist.coverImageUrl ? null : (
+                <div className="absolute inset-0" style={{ background: SWEEPS[suiteFor(artist.id).sweep] }}>
+                  <div className="akosi-foil-grain absolute inset-0" />
+                  <div className="absolute inset-0 bg-linear-to-r from-black/45 via-black/10 to-transparent" />
+                  <span className="absolute right-[-0.04em] bottom-[-0.28em] font-display text-[clamp(4rem,14vw,10rem)] leading-none font-bold tracking-tight whitespace-nowrap text-transparent lowercase [-webkit-text-stroke:1.5px_rgba(255,255,255,0.35)]">
+                    {artist.name}
+                  </span>
+                  <span className="absolute top-3 right-4 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/85">
+                    Add a banner
+                  </span>
+                </div>
+              )
+            }
             onUploaded={async (coverImageKey) => {
               const updated = await api.updateArtist(artist.id, { coverImageKey });
               setArtist({ ...artist, ...updated });
@@ -284,9 +294,8 @@ export default function ArtistDetailPage() {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_20rem]">
-            <div className="max-w-2xl">
+            <div className="min-w-0">
               <div className="flex items-center gap-4">
-                <Crest name={artist.name} artistId={artist.id} size={64} />
                 <div className="min-w-0">
                   <h1 className="font-display text-[clamp(2.25rem,6vw,3.5rem)] leading-[0.95] font-bold tracking-tight break-words lowercase">
                     {artist.name}
@@ -295,12 +304,25 @@ export default function ArtistDetailPage() {
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-5">
-                <StatChip icon={PlayIcon} value={artist.totalPlays} label="plays" />
-                <StatChip icon={DiscIcon} value={artist.releaseCount} label="releases" />
-                <StatChip icon={Music2Icon} value={artist.trackCount} label="tracks" />
-              </div>
 
+              <div className="mt-6">
+                <HeroStatRow>
+                  <HeroStatTile label="Plays" value={artist.totalPlays} icon={PlayIcon} sweep="ember" tilt={-1} />
+                  <HeroStatTile label="Releases" value={artist.releaseCount} icon={DiscIcon} sweep="plum" delay={60} />
+                  <HeroStatTile label="Tracks" value={artist.trackCount} icon={Music2Icon} sweep="flare" delay={120} />
+                  <HeroStatTile
+                    label="Cards pressed"
+                    value={runs ? runs.reduce((n, r) => n + r.count, 0) : 0}
+                    icon={CreditCardIcon}
+                    sweep="plum"
+                    tilt={1}
+                    delay={180}
+                    // The screen's single highlight: how many have owners.
+                    highlight={Boolean(runs && runs.some((r) => r.claimedCount > 0))}
+                    highlightNote={runs ? `${runs.reduce((n, r) => n + r.claimedCount, 0)} claimed` : undefined}
+                  />
+                </HeroStatRow>
+              </div>
               <div className="mt-6 space-y-1.5">
                 <Label htmlFor="artist-bio">Bio</Label>
                 <Textarea
@@ -314,9 +336,140 @@ export default function ArtistDetailPage() {
                 />
                 {bioDirty ? <p className="text-xs text-akosi-muted-fg">Click away to save</p> : null}
               </div>
+              {artist.releases.length > 0 ? (
+                <section className="mt-10" aria-labelledby="artist-suite">
+                  <h2 id="artist-suite" className="font-display text-2xl font-bold tracking-tight lowercase">
+                    releases
+                  </h2>
+                  {/* The suite: every release in this artist's one print style. */}
+                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
+                    {artist.releases.map((release) => (
+                      <ReleaseTile
+                        key={release.id}
+                        release={{
+                          ...release,
+                          artistId: artist.id,
+                          artistName: artist.name,
+                          trackCount: release.tracks.length,
+                        }}
+                        href={`/admin/releases/${release.id}`}
+                        showArtist={false}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {runs && runs.length > 0 ? (
+                <section className="mt-10" aria-labelledby="artist-runs">
+                  <h2 id="artist-runs" className="font-display text-2xl font-bold tracking-tight lowercase">
+                    card runs
+                  </h2>
+                  <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
+                    {runs.map((run) => (
+                      <RunTile key={`${run.trackId}:${run.editionLabel ?? ""}`} run={run} />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              <section className="mt-10 space-y-8" aria-labelledby="artist-tracks">
+                <h2 id="artist-tracks" className="font-display text-2xl font-bold tracking-tight lowercase">
+                  tracks
+                </h2>
+                {artist.releases.length === 0 ? (
+                  <p className="text-sm text-akosi-muted-fg">No releases yet.</p>
+                ) : (
+                  artist.releases.map((release) => (
+                    <section key={release.id}>
+                      <div className="mb-3 flex items-center gap-2">
+                        <Link
+                          href={`/admin/releases/${release.id}`}
+                          className={cn(
+                            "inline-block font-display text-lg font-medium hover:underline",
+                            release.deletedAt && "text-akosi-muted-fg",
+                          )}
+                        >
+                          {release.title}
+                        </Link>
+                        <span className="font-mono text-xs tracking-wider text-akosi-muted-fg">
+                          {catalogCode(release.id)}
+                        </span>
+                        {release.deletedAt ? (
+                          <StatusStamp tone="accent-2" rotate={false}>
+                            Archived
+                          </StatusStamp>
+                        ) : null}
+                      </div>
+                      {release.tracks.length === 0 ? (
+                        <p className="text-sm text-akosi-muted-fg">No tracks yet.</p>
+                      ) : (
+                        <div className="overflow-hidden rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface">
+                          {release.tracks.map((track, i) => {
+                            const isPlaying = playing?.trackId === track.id;
+                            const isLoading = loadingTrackId === track.id;
+                            return (
+                              <div
+                                key={track.id}
+                                className={cn(
+                                  "flex items-center gap-4 px-5 py-3",
+                                  i !== 0 && "border-t-2 border-akosi-fg/10",
+                                  track.deletedAt && "opacity-60",
+                                )}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handlePlay(track)}
+                                  disabled={isLoading}
+                                  aria-label={isPlaying ? `Stop ${track.title}` : `Play ${track.title}`}
+                                  className={cn(
+                                    "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+                                    isPlaying
+                                      ? "bg-akosi-accent text-white"
+                                      : "bg-akosi-accent/10 text-akosi-accent-2 hover:bg-akosi-accent/20",
+                                  )}
+                                >
+                                  {isLoading ? (
+                                    <Loader2Icon className="size-3.5 animate-spin" />
+                                  ) : isPlaying ? (
+                                    <PauseIcon className="size-3.5" />
+                                  ) : (
+                                    <PlayIcon className="size-3.5" />
+                                  )}
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate font-medium">{track.title}</p>
+                              <div aria-hidden="true" className="mt-1.5 h-1 w-full max-w-64 overflow-hidden rounded-full bg-akosi-fg/10">
+                                <div
+                                  className="h-full rounded-full bg-akosi-chart-1"
+                                  style={{ width: `${(track.playCount / maxPlays) * 100}%` }}
+                                />
+                              </div>
+                                  {track.deletedAt || track.locked ? (
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
+                                      {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
+                                      {track.locked ? (
+                                        <span className="inline-flex items-center gap-1">
+                                          <LockIcon className="size-3" />
+                                          {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
+                                </div>
+                                <span className="shrink-0 text-sm tabular-nums text-akosi-muted-fg">
+                                  {track.playCount} play{track.playCount === 1 ? "" : "s"}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  ))
+                )}
+              </section>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
               <PortalAccessPanel
                 artist={artist}
                 onInvited={(patch) => setArtist({ ...artist, ...patch })}
@@ -357,117 +510,7 @@ export default function ArtistDetailPage() {
             </div>
           </div>
 
-          {artist.releases.length > 0 ? (
-            <section className="mt-12" aria-labelledby="artist-suite">
-              <h2 id="artist-suite" className="font-display text-2xl font-bold tracking-tight lowercase">
-                releases
-              </h2>
-              {/* The suite: every release in this artist's one print style. */}
-              <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(9rem,11rem))] gap-5">
-                {artist.releases.map((release) => (
-                  <ReleaseTile
-                    key={release.id}
-                    release={{
-                      ...release,
-                      artistId: artist.id,
-                      artistName: artist.name,
-                      trackCount: release.tracks.length,
-                    }}
-                    href={`/admin/releases/${release.id}`}
-                    showArtist={false}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
 
-          <div className="mt-12 space-y-8">
-            {artist.releases.length === 0 ? (
-              <p className="text-sm text-akosi-muted-fg">No releases yet.</p>
-            ) : (
-              artist.releases.map((release) => (
-                <section key={release.id}>
-                  <div className="mb-3 flex items-center gap-2">
-                    <Link
-                      href={`/admin/releases/${release.id}`}
-                      className={cn(
-                        "inline-block font-display text-lg font-medium hover:underline",
-                        release.deletedAt && "text-akosi-muted-fg",
-                      )}
-                    >
-                      {release.title}
-                    </Link>
-                    <span className="font-mono text-xs tracking-wider text-akosi-muted-fg">
-                      {catalogCode(release.id)}
-                    </span>
-                    {release.deletedAt ? (
-                      <StatusStamp tone="accent-2" rotate={false}>
-                        Archived
-                      </StatusStamp>
-                    ) : null}
-                  </div>
-                  {release.tracks.length === 0 ? (
-                    <p className="text-sm text-akosi-muted-fg">No tracks yet.</p>
-                  ) : (
-                    <div className="overflow-hidden rounded-xl border-2 border-akosi-fg/15 bg-akosi-surface">
-                      {release.tracks.map((track, i) => {
-                        const isPlaying = playing?.trackId === track.id;
-                        const isLoading = loadingTrackId === track.id;
-                        return (
-                          <div
-                            key={track.id}
-                            className={cn(
-                              "flex items-center gap-4 px-5 py-3",
-                              i !== 0 && "border-t-2 border-akosi-fg/10",
-                              track.deletedAt && "opacity-60",
-                            )}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handlePlay(track)}
-                              disabled={isLoading}
-                              aria-label={isPlaying ? `Stop ${track.title}` : `Play ${track.title}`}
-                              className={cn(
-                                "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
-                                isPlaying
-                                  ? "bg-akosi-accent text-white"
-                                  : "bg-akosi-accent/10 text-akosi-accent-2 hover:bg-akosi-accent/20",
-                              )}
-                            >
-                              {isLoading ? (
-                                <Loader2Icon className="size-3.5 animate-spin" />
-                              ) : isPlaying ? (
-                                <PauseIcon className="size-3.5" />
-                              ) : (
-                                <PlayIcon className="size-3.5" />
-                              )}
-                            </button>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-medium">{track.title}</p>
-                              {track.deletedAt || track.locked ? (
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-akosi-muted-fg">
-                                  {track.deletedAt ? <span className="text-akosi-accent-2">Archived</span> : null}
-                                  {track.locked ? (
-                                    <span className="inline-flex items-center gap-1">
-                                      <LockIcon className="size-3" />
-                                      {track.cardCount} card{track.cardCount === 1 ? "" : "s"}
-                                    </span>
-                                  ) : null}
-                                </div>
-                              ) : null}
-                            </div>
-                            <span className="shrink-0 text-sm tabular-nums text-akosi-muted-fg">
-                              {track.playCount} play{track.playCount === 1 ? "" : "s"}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              ))
-            )}
-          </div>
         </div>
       )}
       {playing ? (

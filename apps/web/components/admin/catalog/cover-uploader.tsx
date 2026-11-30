@@ -6,7 +6,13 @@ import { formatMb, MAX_IMAGE_UPLOAD_MB } from "@/lib/upload-limits";
 import { cn } from "@/lib/utils";
 
 const SIZE_CLASSES = { lg: "max-w-64", sm: "max-w-36", xs: "max-w-28" } as const;
-const ASPECT_CLASSES = { square: "aspect-square", banner: "aspect-[3/1]" } as const;
+const ASPECT_CLASSES = {
+  square: "aspect-square",
+  banner: "aspect-[3/1]",
+  // A short header strip: 3:1 on phones, 6:1 from tablet up, capped so it
+  // never dominates a wide screen.
+  strip: "aspect-[3/1] max-h-52 sm:aspect-[6/1]",
+} as const;
 
 // Purpose-agnostic: admin and artist clients each define their own
 // MediaUploadPurpose union (artist's is narrower — no artist-profile/
@@ -41,7 +47,7 @@ export function CoverUploader<P extends string>({
   // without either one knowing about the other's session/cookie.
   uploadMedia: (purpose: P, file: File) => Promise<string>;
   size?: "lg" | "sm" | "xs";
-  aspect?: "square" | "banner";
+  aspect?: keyof typeof ASPECT_CLASSES;
   shape?: "rounded" | "circle";
   // Printed over the art (an ObiBand) — never intercepts the click.
   overlay?: React.ReactNode;
@@ -91,7 +97,7 @@ export function CoverUploader<P extends string>({
   const hasExisting = Boolean(displayUrl) || Boolean(currentKey);
 
   return (
-    <div className={cn("w-full", SIZE_CLASSES[size], aspect === "banner" && "max-w-none")}>
+    <div className={cn("w-full", SIZE_CLASSES[size], (aspect === "banner" || aspect === "strip") && "max-w-none")}>
       <input
         ref={inputRef}
         type="file"
